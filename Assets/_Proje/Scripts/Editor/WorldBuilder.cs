@@ -390,9 +390,13 @@ public static class WorldBuilder
         var gate = Group(village, "Köy Girişi", OnTerrain(new Vector3(-5f, 0, -98f)), 0f);
         foreach (var s in new[] { -1f, 1f }) Box(gate, new Vector3(s * 3.2f, 2f, 0), new Vector3(0.3f, 4f, 0.3f), M.timber, default, true);
         Box(gate, new Vector3(0, 3.8f, 0), new Vector3(7f, 0.25f, 0.25f), M.timber);
-        Box(gate, new Vector3(0, 3.3f, 0.05f), new Vector3(3.2f, 0.7f, 0.08f), M.darkWood, new Vector3(0, 0, 4));
-        PropFactory.Label3D(gate, new Vector3(0, 3.3f, -0.02f), 0f, "KARAÇAM", 0.16f, new Color(0.75f, 0.68f, 0.5f));
-        PropFactory.Label3D(gate, new Vector3(0, 3.3f, 0.1f), 180f, "KARAÇAM", 0.16f, new Color(0.75f, 0.68f, 0.5f));
+        var gateSign = Group(gate, "Tabela", new Vector3(0, 3.3f, 0.05f));
+        gateSign.localRotation = Quaternion.Euler(0, 0, 4);
+        Box(gateSign, Vector3.zero, new Vector3(3.3f, 0.74f, 0.08f), M.darkWood);
+        PropFactory.SignQuad(gateSign, new Vector3(0, 0, -0.042f), Vector3.zero, new Vector2(3.2f, 0.7f), "karacam");
+        PropFactory.SignQuad(gateSign, new Vector3(0, 0, 0.042f), new Vector3(0, 180, 0), new Vector2(3.2f, 0.7f), "karacam");
+        foreach (var s in new[] { -1f, 1f })
+            Cyl(gate, new Vector3(s * 1.3f, 3.72f, 0.05f), 0.03f, 0.18f, M.rope);
         PropFactory.WoodFence(village, OnTerrain(new Vector3(-9f, 0, -97f)), OnTerrain(new Vector3(-22f, 0, -92f)), 0.3f);
         PropFactory.WoodFence(village, OnTerrain(new Vector3(-1f, 0, -97f)), OnTerrain(new Vector3(12f, 0, -93f)), 0.3f);
         for (int i = 0; i < 6; i++)

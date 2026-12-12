@@ -280,9 +280,21 @@ public static partial class PropFactory
         foreach (var s in new[] { -1f, 1f }) Box(t, new Vector3(s * 0.9f, 1.1f, 0), new Vector3(0.14f, 2.2f, 0.14f), M.timber, default, true);
         Box(t, new Vector3(0, 1.45f, 0), new Vector3(1.8f, 1.1f, 0.08f), M.darkWood);
         MeshGen.Place(t, MeshGen.Prism(), new Vector3(0, 2.15f, 0), new Vector3(0.6f, 0.35f, 2.2f), new Vector3(0, 90, 0), M.roof);
-        for (int i = 0; i < 6; i++)
-            Box(t, new Vector3(R(-0.7f, 0.7f), R(1.1f, 1.8f), 0.05f), new Vector3(R(0.25f, 0.4f), R(0.3f, 0.45f), 0.01f), M.paper, new Vector3(0, 0, R(-12, 12)));
-        Label3D(t, new Vector3(0, 1.95f, 0.06f), 180f, "KAYIP", 0.08f, new Color(0.2f, 0.05f, 0.05f));
+        // Başlık ve ilanlar (fotoğraflı kayıp ilanları + muhtarın duyurusu)
+        const float face = 0.042f;
+        SignQuad(t, new Vector3(0, 1.86f, face), new Vector3(0, 180, 0), new Vector2(1.6f, 0.22f), "ilan_baslik");
+        string[] posters = { "ilan_ayse", "ilan_mehmet", "ilan_elif", "ilan_bilinmeyen" };
+        float[] px = { -0.67f, -0.36f, -0.05f, 0.27f };
+        for (int i = 0; i < posters.Length; i++)
+        {
+            float tilt = i == 3 ? R(7f, 11f) : R(-4f, 4f);
+            SignQuad(t, new Vector3(px[i], 1.4f + R(-0.04f, 0.04f), face + 0.002f + i * 0.001f), new Vector3(0, 180, tilt),
+                     new Vector2(0.27f, 0.36f), posters[i]);
+        }
+        SignQuad(t, new Vector3(0.66f, 1.52f, face + 0.002f), new Vector3(0, 180, R(-5f, 5f)), new Vector2(0.27f, 0.205f), "ilan_duyuru");
+        // Yırtık eski kâğıt parçaları
+        Box(t, new Vector3(0.64f, 1.15f, face), new Vector3(0.18f, 0.22f, 0.004f), M.paper, new Vector3(0, 0, R(-15, 15)));
+        Box(t, new Vector3(-0.2f, 1.06f, face), new Vector3(0.12f, 0.08f, 0.004f), M.paper, new Vector3(0, 0, R(-20, 20)));
     }
 
     public static void SignPost(Transform parent, Vector3 pos, float rotY, string[] lines, float[] angles)
@@ -293,8 +305,10 @@ public static partial class PropFactory
         {
             var arm = Group(t, "Ok", new Vector3(0, 2.2f - i * 0.4f, 0), angles[i]);
             Box(arm, new Vector3(0, 0, 0.7f), new Vector3(0.04f, 0.3f, 1.3f), M.wood);
-            Label3D(arm, new Vector3(0.03f, 0, 0.7f), -90f, lines[i], 0.06f, new Color(0.85f, 0.8f, 0.65f));
-            Label3D(arm, new Vector3(-0.03f, 0, 0.7f), 90f, lines[i], 0.06f, new Color(0.85f, 0.8f, 0.65f));
+            string slug = Slug(lines[i]);
+            // İki yüz: her biri kendi tarafından okunur, ok ucu dışarıyı gösterir.
+            SignQuad(arm, new Vector3(0.022f, 0, 0.7f), new Vector3(0, -90, 0), new Vector2(1.3f, 0.3f), "ok_" + slug + "_sag");
+            SignQuad(arm, new Vector3(-0.022f, 0, 0.7f), new Vector3(0, 90, 0), new Vector2(1.3f, 0.3f), "ok_" + slug + "_sol");
         }
     }
 

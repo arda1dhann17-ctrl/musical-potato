@@ -201,8 +201,10 @@ public static partial class PropFactory
         for (int s = -1; s <= 1; s += 2)
             Box(t, new Vector3(s * 3.5f, 1.55f, fz + 2.0f), new Vector3(0.2f, 3.1f, 0.2f), M.timber);
         // Tabela
-        Box(t, new Vector3(0, 3.6f, fz + 2.15f), new Vector3(2.6f, 0.6f, 0.08f), M.darkWood);
-        Label3D(t, new Vector3(0, 3.6f, fz + 2.21f), 180f, "DÜKKÂN", 0.18f, new Color(0.9f, 0.75f, 0.45f));
+        Box(t, new Vector3(0, 3.6f, fz + 2.15f), new Vector3(2.7f, 0.66f, 0.08f), M.darkWood);
+        SignQuad(t, new Vector3(0, 3.6f, fz + 2.195f), new Vector3(0, 180, 0), new Vector2(2.6f, 0.6f), "dukkan");
+        foreach (var s in new[] { -1f, 1f })
+            Cyl(t, new Vector3(s * 1.1f, 3.98f, fz + 2.15f), 0.025f, 0.12f, M.rope);
 
         // Tezgâh
         var counterGo = Box(t, new Vector3(0, 0.55f, fz + 0.9f), new Vector3(3.4f, 1.1f, 0.8f), M.wood, default, true, "Tezgâh");
@@ -329,22 +331,37 @@ public static partial class PropFactory
         Capsule(t, new Vector3(0.07f, 0.1f, 0.04f), new Vector3(0.04f, 0.07f, 0.04f), M.clothWhite, new Vector3(0, 0, 70));
     }
 
-    /// <summary>Unity'nin dahili yazı tipiyle 3B yazı (tabelalar için).</summary>
-    public static void Label3D(Transform parent, Vector3 pos, float rotY, string text, float size, Color color)
+    /// <summary>
+    /// Tabela yazısı: dokulu ince bir yüzey. Sadece ön yüzü görünür ve önündeki nesnelerin
+    /// arkasında kalır (eski 3B yazı gibi arkadan/içinden görünmez).
+    /// Yüzey varsayılan olarak -Z yönüne bakar; rotY=180 ise +Z yönünden okunur.
+    /// Dokular: Assets/_Proje/Textures/Tabelalar (tools/gen_signs.py ile üretilir).
+    /// </summary>
+    public static GameObject SignQuad(Transform parent, Vector3 pos, Vector3 euler, Vector2 size, string texName)
     {
-        var go = new GameObject("Yazı: " + text);
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = pos;
-        go.transform.localRotation = Quaternion.Euler(0, rotY, 0);
-        var tm = go.AddComponent<TextMesh>();
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        tm.font = font;
-        tm.text = text;
-        tm.fontSize = 64;
-        tm.characterSize = size * 0.1f;
-        tm.anchor = TextAnchor.MiddleCenter;
-        tm.alignment = TextAlignment.Center;
-        tm.color = color;
-        go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+        var go = Part(parent, PrimitiveType.Quad, pos, new Vector3(size.x, size.y, 1f), euler, M.Textured(texName), false, "Yazı: " + texName);
+        var r = go.GetComponent<Renderer>();
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return go;
+    }
+
+    /// <summary>Türkçe tabela adını dosya adına çevirir (DEĞİRMEN -> degirmen).</summary>
+    public static string Slug(string s)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (char c in s)
+        {
+            switch (c)
+            {
+                case 'Ş': case 'ş': sb.Append('s'); break;
+                case 'Ğ': case 'ğ': sb.Append('g'); break;
+                case 'İ': case 'ı': case 'I': case 'i': sb.Append('i'); break;
+                case 'Ü': case 'ü': sb.Append('u'); break;
+                case 'Ö': case 'ö': sb.Append('o'); break;
+                case 'Ç': case 'ç': sb.Append('c'); break;
+                default: sb.Append(char.ToLowerInvariant(c)); break;
+            }
+        }
+        return sb.ToString();
     }
 }

@@ -66,6 +66,40 @@ public class BuildMats
         monsterSocket = Make("Göz Çukuru", new Color(0.005f, 0.004f, 0.004f), 0.1f);
     }
 
+    const string SignFolder = "Assets/_Proje/Textures/Tabelalar";
+
+    /// <summary>Tabela/ilan dokusuyla malzeme (Assets/_Proje/Textures/Tabelalar/ad.png).</summary>
+    public Material Textured(string texName)
+    {
+        string texPath = $"{SignFolder}/{texName}.png";
+        var importer = AssetImporter.GetAtPath(texPath) as TextureImporter;
+        if (importer != null && (importer.wrapMode != TextureWrapMode.Clamp || importer.anisoLevel < 4))
+        {
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.anisoLevel = 4;
+            importer.SaveAndReimport();
+        }
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+        if (tex == null)
+        {
+            Debug.LogWarning("korkuOyn: doku bulunamadı: " + texPath);
+            return paper;
+        }
+        string path = $"{Folder}/Tabela {texName}.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(baseMat);
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        mat.color = new Color(0.85f, 0.85f, 0.85f);
+        mat.mainTexture = tex;
+        if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.08f);
+        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
     Material Make(string name, Color color, float smoothness, float metallic = 0f, Color? emission = null)
     {
         string path = $"{Folder}/{name}.mat";
