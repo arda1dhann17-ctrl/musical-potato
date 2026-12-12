@@ -1,0 +1,774 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static Shapes;
+
+/// <summary>
+/// Unity menüsünden "korkuOyn > Oyun sahnesini oluştur" ile bütün köyü kurar:
+/// arazi, orman, köy, şapel ve mezarlık, çiftlik ve değirmen, avcı kulübesi,
+/// onarım noktaları, erzaklar, canavarlar, oyuncu, menüler ve sesler.
+/// Sahne her seferinde baştan kurulur (aynı tohumla aynı köy çıkar).
+/// </summary>
+public static class WorldBuilder
+{
+    const string Root = "Assets/_Proje";
+    const string ScenePath = Root + "/Scenes/Oyun.unity";
+    const float TerrainSize = 340f, TerrainHeight = 40f;
+    const int Seed = 2024;
+
+    static BuildMats M;
+    static Terrain terrain;
+    static readonly List<(Vector2 c, float r)> occupied = new List<(Vector2, float)>();
+    static readonly List<(Vector2 a, Vector2 b)> paths = new List<(Vector2, Vector2)>();
+    static int idCounter;
+
+    [MenuItem("korkuOyn/Oyun sahnesini oluştur (köy)")]
+    public static void Build()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        try
+        {
+            EditorUtility.DisplayProgressBar("korkuOyn", "Hazırlanıyor...", 0f);
+            EnsureFolder(Root, "Generated");
+            EnsureFolder(Root, "Materials");
+            EnsureFolder(Root, "Scenes");
+            MeshGen.ClearCache();
+            occupied.Clear();
+            paths.Clear();
+            idCounter = 0;
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Random.InitState(Seed);
+            M = new BuildMats();
+            PropFactory.M = M;
+
+            DefinePaths();
+            Progress("Arazi", 0.05f);
+            BuildTerrain();
+            BuildBounds();
+
+            Progress("Köy meydanı ve evler", 0.2f);
+            var village = new GameObject("Köy").transform;
+            var managers = BuildManagers();
+            var gm = managers.GetComponent<GameManager>();
+            BuildVillage(village);
+
+            Progress("Şapel ve mezarlık", 0.35f);
+            BuildChapelArea(village);
+            Progress("Çiftlik ve değirmen", 0.45f);
+            BuildFarm(village);
+            Progress("Orman kulübesi", 0.5f);
+            BuildCabin(village);
+
+            Progress("Erzaklar ve akçeler", 0.55f);
+            BuildPickups();
+
+            Progress("Orman", 0.6f);
+            BuildForest();
+
+            Progress("Oyuncu ve canavarlar", 0.85f);
+            var player = BuildPlayer(new Vector3(-8.5f, 0f, -2.5f), -109f);
+            var respawn = new GameObject("Yeniden Doğma Noktası").transform;
+            respawn.SetPositionAndRotation(OnTerrain(new Vector3(-8.5f, 0, -2.5f)) + Vector3.up * 0.1f, Quaternion.Euler(0, -109f, 0));
+            BuildMonsters(gm);
+            gm.respawnPoint = respawn;
+            gm.materials = M.ForRuntime();
+
+            var flow = managers.GetComponent<GameFlow>();
+            flow.player = player;
+            BuildMenuCamera(flow);
+            BuildLighting(managers.GetComponent<Atmosphere>());
+
+            Progress("Kaydediliyor", 0.95f);
+            MarkStatic(village);
+            MarkStatic(GameObject.Find("Orman").transform);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.SaveAssets();
+            Debug.Log("korkuOyn: oyun sahnesi oluşturuldu → " + ScenePath + ". Play'e bas!");
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+        }
+    }
+
+    static void Progress(string what, float p) => EditorUtility.DisplayProgressBar("korkuOyn: sahne kuruluyor", what, p);
+
+    static void EnsureFolder(string parent, string name)
+    {
+        if (!AssetDatabase.IsValidFolder(parent + "/" + name)) AssetDatabase.CreateFolder(parent, name);
+    }
+
+    static string NextId(string prefix) => prefix + (++idCounter);
+
+    // ================= ARAZİ =================
+
+    static void DefinePaths()
+    {
+        void Line(params Vector2[] pts) { for (int i = 0; i < pts.Length - 1; i++) paths.Add((pts[i], pts[i + 1])); }
+        Line(new Vector2(0, -11), new Vector2(0, -55), new Vector2(-6, -95), new Vector2(-4, -135));   // güney yolu
+        Line(new Vector2(0, 11), new Vector2(0, 66));                                                  // şapel yolu
+        Line(new Vector2(11, -3), new Vector2(38, -10), new Vector2(60, -20));                         // değirmen yolu
+        Line(new Vector2(-11, -4), new Vector2(-40, -18), new Vector2(-68, -34));                      // orman yolu
+    }
+
+    static float PathDistance(Vector2 p)
+    {
+        float best = float.MaxValue;
+        foreach (var (a, b) in paths)
+        {
+            var ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            best = Mathf.Min(best, Vector2.Distance(p, a + ab * t));
+        }
+        return best;
+    }
+
+    static float HeightAt(float x, float z)
+    {
+        float r = Mathf.Sqrt(x * x + z * z);
+        float h = 0.6f + Mathf.PerlinNoise(x * 0.02f + 10f, z * 0.02f + 10f) * 2.2f;
+        float village = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(48f, 24f, r));
+        h = Mathf.Lerp(h, 1.0f + Mathf.PerlinNoise(x * 0.1f, z * 0.1f) * 0.25f, village);
+        float dChapel = Vector2.Distance(new Vector2(x, z), new Vector2(0, 82));
+        h += Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(30f, 10f, dChapel)) * 3f;
+        // Kenarlarda yükselen tepeler: haritanın sonu görünmesin
+        float hills = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(100f, 150f, r));
+        h += hills * (20f + Mathf.PerlinNoise(x * 0.03f + 3f, z * 0.03f + 7f) * 16f);
+        // Yollar hafif çukur
+        float pd = PathDistance(new Vector2(x, z));
+        h -= Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3f, 0.5f, pd)) * 0.15f;
+        return h;
+    }
+
+    static void BuildTerrain()
+    {
+        int res = 257;
+        var data = new TerrainData { heightmapResolution = res };
+        data.size = new Vector3(TerrainSize, TerrainHeight, TerrainSize);
+        var heights = new float[res, res];
+        for (int iz = 0; iz < res; iz++)
+            for (int ix = 0; ix < res; ix++)
+            {
+                float x = -TerrainSize / 2 + ix / (float)(res - 1) * TerrainSize;
+                float z = -TerrainSize / 2 + iz / (float)(res - 1) * TerrainSize;
+                heights[iz, ix] = Mathf.Clamp01(HeightAt(x, z) / TerrainHeight);
+            }
+        data.SetHeights(0, 0, heights);
+
+        // Zemin dokuları
+        var layers = new[]
+        {
+            Layer("Çimen", new Color(0.09f, 0.11f, 0.06f), new Color(0.14f, 0.15f, 0.08f), 9f),
+            Layer("Toprak Yol", new Color(0.17f, 0.12f, 0.08f), new Color(0.24f, 0.18f, 0.12f), 5f),
+            Layer("Orman Zemini", new Color(0.07f, 0.06f, 0.04f), new Color(0.12f, 0.1f, 0.06f), 7f),
+            Layer("Kaya", new Color(0.2f, 0.2f, 0.19f), new Color(0.3f, 0.29f, 0.27f), 8f),
+        };
+        data.terrainLayers = layers;
+        int ar = 256;
+        data.alphamapResolution = ar;
+        var alpha = new float[ar, ar, layers.Length];
+        for (int iz = 0; iz < ar; iz++)
+            for (int ix = 0; ix < ar; ix++)
+            {
+                float x = -TerrainSize / 2 + (ix + 0.5f) / ar * TerrainSize;
+                float z = -TerrainSize / 2 + (iz + 0.5f) / ar * TerrainSize;
+                float r = Mathf.Sqrt(x * x + z * z);
+                float pd = PathDistance(new Vector2(x, z));
+                float dirt = Mathf.Max(Mathf.InverseLerp(3.4f, 1.6f, pd), Mathf.InverseLerp(12f, 9f, r));
+                dirt = Mathf.Max(dirt, Mathf.InverseLerp(26f, 18f, Vector2.Distance(new Vector2(x, z), new Vector2(0, 82))) * 0.5f);
+                float forest = Mathf.InverseLerp(45f, 65f, r) * (1f - dirt);
+                float steep = Mathf.InverseLerp(22f, 38f, data.GetSteepness((ix + 0.5f) / ar, (iz + 0.5f) / ar));
+                float noise = Mathf.PerlinNoise(x * 0.15f, z * 0.15f) * 0.35f;
+                float[] w = { Mathf.Max(0.05f, 1f - dirt - forest + noise * 0.3f), dirt, forest + noise * 0.4f * Mathf.InverseLerp(30f, 50f, r), steep * 1.5f };
+                float sum = 0f;
+                foreach (var v in w) sum += v;
+                for (int l = 0; l < w.Length; l++) alpha[iz, ix, l] = w[l] / sum;
+            }
+        data.SetAlphamaps(0, 0, alpha);
+
+        string path = Root + "/Generated/Arazi.asset";
+        AssetDatabase.DeleteAsset(path);
+        AssetDatabase.CreateAsset(data, path);
+
+        var go = Terrain.CreateTerrainGameObject(data);
+        go.name = "Arazi";
+        go.transform.position = new Vector3(-TerrainSize / 2, 0f, -TerrainSize / 2);
+        terrain = go.GetComponent<Terrain>();
+        terrain.heightmapPixelError = 6f;
+        terrain.basemapDistance = 60f;
+        terrain.drawInstanced = true;
+    }
+
+    static TerrainLayer Layer(string name, Color a, Color b, float tile)
+    {
+        int size = 256;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = name, wrapMode = TextureWrapMode.Repeat };
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                // Döşenebilir gürültü: periyodik sinüs + perlin karışımı
+                float u = x / (float)size * Mathf.PI * 2f, v = y / (float)size * Mathf.PI * 2f;
+                float n = Mathf.PerlinNoise(Mathf.Cos(u) * 2f + 5f + Mathf.Sin(v), Mathf.Sin(u) * 2f + 5f + Mathf.Cos(v)) * 0.6f
+                        + Mathf.PerlinNoise(Mathf.Cos(u) * 6f + 9f, Mathf.Sin(v) * 6f + 9f) * 0.4f;
+                float speck = Random.value < 0.04f ? Random.Range(-0.25f, 0.25f) : 0f;
+                tex.SetPixel(x, y, Color.Lerp(a, b, Mathf.Clamp01(n + speck)));
+            }
+        tex.Apply(true);
+        string texPath = $"{Root}/Generated/Doku_{name}.asset";
+        AssetDatabase.DeleteAsset(texPath);
+        AssetDatabase.CreateAsset(tex, texPath);
+
+        var layer = new TerrainLayer { diffuseTexture = tex, tileSize = new Vector2(tile, tile) };
+        string layerPath = $"{Root}/Generated/Katman_{name}.terrainlayer";
+        AssetDatabase.DeleteAsset(layerPath);
+        AssetDatabase.CreateAsset(layer, layerPath);
+        return layer;
+    }
+
+    static float Ground(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
+    static Vector3 OnTerrain(Vector3 p) => new Vector3(p.x, Ground(p.x, p.z), p.z);
+
+    /// <summary>Bina gibi geniş nesneler için: köşelerdeki en alçak noktaya oturt (havada kalmasın).</summary>
+    static Vector3 OnTerrainMin(Vector3 p, float radius)
+    {
+        float y = Ground(p.x, p.z);
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * Mathf.PI / 4f;
+            y = Mathf.Min(y, Ground(p.x + Mathf.Cos(a) * radius, p.z + Mathf.Sin(a) * radius));
+        }
+        return new Vector3(p.x, y - 0.05f, p.z);
+    }
+
+    static void Occupy(Vector3 p, float r) => occupied.Add((new Vector2(p.x, p.z), r));
+
+    static bool IsFree(Vector3 p, float r, float pathMargin = 2.5f)
+    {
+        var c = new Vector2(p.x, p.z);
+        if (PathDistance(c) < r + pathMargin) return false;
+        foreach (var (oc, or) in occupied)
+            if (Vector2.Distance(c, oc) < r + or) return false;
+        return true;
+    }
+
+    static float FaceCenter(Vector3 p) => Mathf.Atan2(-p.x, -p.z) * Mathf.Rad2Deg;
+
+    static void BuildBounds()
+    {
+        var parent = new GameObject("Görünmez Sınır").transform;
+        int n = 48;
+        float r = 122f;
+        for (int i = 0; i < n; i++)
+        {
+            float a = i * Mathf.PI * 2f / n;
+            var wall = new GameObject("Duvar");
+            wall.transform.SetParent(parent);
+            wall.transform.position = new Vector3(Mathf.Cos(a) * r, 15f, Mathf.Sin(a) * r);
+            wall.transform.rotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0);
+            var box = wall.AddComponent<BoxCollider>();
+            box.size = new Vector3(2f, 60f, 2f * Mathf.PI * r / n + 2f);
+        }
+    }
+
+    // ================= KÖY =================
+
+    static UpgradeStation MakeStation(Transform parent, string id, string name, Vector3 pos, float rotY, int supplies,
+                                      ItemRequirement[] items, ItemType[] tools, int reward, float safeRadius,
+                                      Vector3 colliderCenter, Vector3 colliderSize)
+    {
+        var t = Group(parent, name, pos, rotY);
+        var col = t.gameObject.AddComponent<BoxCollider>();
+        col.isTrigger = true;
+        col.center = colliderCenter;
+        col.size = colliderSize;
+        var st = t.gameObject.AddComponent<UpgradeStation>();
+        st.id = id;
+        st.displayName = name;
+        st.requiredSupplies = supplies;
+        st.requiredItems = new List<ItemRequirement>(items ?? new ItemRequirement[0]);
+        st.requiredTools = new List<ItemType>(tools ?? new ItemType[0]);
+        st.coinReward = reward;
+        st.brokenVisual = Group(t, "Yıkık", Vector3.zero).gameObject;
+        st.fixedVisual = Group(t, "Onarılmış", Vector3.zero).gameObject;
+        st.fixedVisual.SetActive(false);
+        var zone = t.gameObject.AddComponent<SafeZone>();
+        zone.radius = safeRadius;
+        zone.active = false;
+        st.safeZone = zone;
+        return st;
+    }
+
+    static ItemRequirement Req(ItemType t, int n) => new ItemRequirement { item = t, count = n };
+
+    static void BuildVillage(Transform village)
+    {
+        // Meydan: kaldırım taşları, kuyu, banklar, ilan tahtası, yön tabelası
+        var square = Group(village, "Meydan", OnTerrain(Vector3.zero));
+        for (int i = 0; i < 140; i++)
+        {
+            Vector2 p = Random.insideUnitCircle * 10f;
+            if (p.magnitude < 2.2f) continue;
+            Box(square, new Vector3(p.x, 0.03f, p.y), new Vector3(Random.Range(0.4f, 0.8f), 0.08f, Random.Range(0.4f, 0.8f)), Random.value < 0.5f ? M.cobble : M.stone, new Vector3(0, Random.Range(0, 90), 0));
+        }
+
+        var well = MakeStation(village, "kuyu", "Kuyu", OnTerrain(Vector3.zero), 0f, 3,
+            new[] { Req(ItemType.Halat, 1) }, null, 6, 6f, new Vector3(0, 1f, 0), new Vector3(3f, 2f, 3f));
+        PropFactory.WellBroken(well.brokenVisual.transform);
+        PropFactory.WellFixed(well.fixedVisual.transform);
+        Occupy(Vector3.zero, 3f);
+
+        for (int i = 0; i < 4; i++)
+        {
+            float a = i * 90f + 45f;
+            var p = Quaternion.Euler(0, a, 0) * new Vector3(0, 0, 6.5f);
+            PropFactory.Bench(square, p - square.position + OnTerrain(p) - p, a + 180f);
+        }
+        PropFactory.NoticeBoard(village, OnTerrain(new Vector3(-5.5f, 0, 6.5f)), 140f);
+        Occupy(new Vector3(-5.5f, 0, 6.5f), 1.5f);
+        PropFactory.SignPost(village, OnTerrain(new Vector3(4.5f, 0, -8.5f)), 0f,
+            new[] { "ŞAPEL", "DEĞİRMEN", "ORMAN" }, new[] { 0f, 100f, 250f });
+
+        // Fener direkleri
+        LampStation(village, "fener_meydan", "Meydan feneri", new Vector3(7.5f, 0, 6.5f), 6);
+        LampStation(village, "fener_guney", "Güney yolu feneri", new Vector3(2.2f, 0, -44f), 8);
+        LampStation(village, "fener_sapel", "Şapel yolu feneri", new Vector3(2.2f, 0, 44f), 8);
+
+        // Dükkân
+        var shopPos = OnTerrainMin(new Vector3(-16f, 0, -5f), 4f);
+        PropFactory.Shop(village, shopPos, FaceCenter(new Vector3(-16f, 0, -5f)), out _);
+        Occupy(new Vector3(-16f, 0, -5f), 6.5f);
+
+        // Yıkık evler (onarım noktaları)
+        RuinStation(village, "ev_dogu", "Yıkık ev (doğu)", new Vector3(25f, 0, 15f));
+        RuinStation(village, "ev_bati", "Yıkık ev (batı)", new Vector3(-23f, 0, 22f));
+
+        // Diğer evler meydanın çevresinde
+        float[] angles = { 22, 48, 128, 150, 168, 196, 222, 245, 292, 318, 338, 75, 265 };
+        int lit = 0;
+        foreach (float ang in angles)
+        {
+            float rad = Random.Range(21f, 31f);
+            var p = Quaternion.Euler(0, ang, 0) * new Vector3(0, 0, rad);
+            if (!IsFree(p, 5f, 1.5f)) { p = Quaternion.Euler(0, ang + 8f, 0) * new Vector3(0, 0, rad + 4f); if (!IsFree(p, 5f, 1.5f)) continue; }
+            var o = new PropFactory.HouseOptions
+            {
+                width = Random.Range(5f, 6.8f), depth = Random.Range(5.2f, 7f), wallHeight = Random.Range(2.7f, 3.3f),
+                roofHeight = Random.Range(1.8f, 2.5f), redRoof = Random.value < 0.35f,
+            };
+            o.lit = lit < 3 && rad < 26f && Random.value < 0.5f;
+            if (o.lit) lit++;
+            o.abandoned = !o.lit && Random.value < 0.75f;
+            PropFactory.House(village, "Ev", OnTerrainMin(p, 3.5f), FaceCenter(p) + Random.Range(-8f, 8f), o);
+            Occupy(p, 5.2f);
+        }
+
+        // Çamaşır ipleri, fıçılar, sandıklar, arabalar
+        PropFactory.LaundryLine(village, OnTerrain(new Vector3(14f, 0, -16f)), 30f);
+        PropFactory.LaundryLine(village, OnTerrain(new Vector3(-13f, 0, 16f)), -20f);
+        Occupy(new Vector3(14f, 0, -16f), 3f);
+        Occupy(new Vector3(-13f, 0, 16f), 3f);
+        for (int i = 0; i < 26; i++)
+        {
+            var p = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * new Vector3(0, 0, Random.Range(11f, 36f));
+            if (!IsFree(p, 0.8f, 1.2f)) continue;
+            int k = Random.Range(0, 4);
+            if (k == 0) PropFactory.Barrel(village, OnTerrain(p), Random.Range(0, 360));
+            else if (k == 1) PropFactory.Crate(village, OnTerrain(p), Random.Range(0, 360), Random.Range(0.6f, 1f));
+            else if (k == 2) PropFactory.Sack(village, OnTerrain(p));
+            else PropFactory.WoodPile(village, OnTerrain(p), Random.Range(0, 360));
+            Occupy(p, 1.2f);
+        }
+        PropFactory.Cart(village, OnTerrain(new Vector3(-5f, 0, -70f)), 20f, true);
+        Occupy(new Vector3(-5f, 0, -70f), 3f);
+        PropFactory.Cart(village, OnTerrain(new Vector3(10f, 0, 9f)), -60f, false);
+        Occupy(new Vector3(10f, 0, 9f), 2.5f);
+
+        // Köy girişi tabelası ve çitler
+        var gate = Group(village, "Köy Girişi", OnTerrain(new Vector3(-5f, 0, -98f)), 0f);
+        foreach (var s in new[] { -1f, 1f }) Box(gate, new Vector3(s * 3.2f, 2f, 0), new Vector3(0.3f, 4f, 0.3f), M.timber, default, true);
+        Box(gate, new Vector3(0, 3.8f, 0), new Vector3(7f, 0.25f, 0.25f), M.timber);
+        Box(gate, new Vector3(0, 3.3f, 0.05f), new Vector3(3.2f, 0.7f, 0.08f), M.darkWood, new Vector3(0, 0, 4));
+        PropFactory.Label3D(gate, new Vector3(0, 3.3f, -0.02f), 0f, "KARAÇAM", 0.16f, new Color(0.75f, 0.68f, 0.5f));
+        PropFactory.Label3D(gate, new Vector3(0, 3.3f, 0.1f), 180f, "KARAÇAM", 0.16f, new Color(0.75f, 0.68f, 0.5f));
+        PropFactory.WoodFence(village, OnTerrain(new Vector3(-9f, 0, -97f)), OnTerrain(new Vector3(-22f, 0, -92f)), 0.3f);
+        PropFactory.WoodFence(village, OnTerrain(new Vector3(-1f, 0, -97f)), OnTerrain(new Vector3(12f, 0, -93f)), 0.3f);
+        for (int i = 0; i < 6; i++)
+        {
+            float z = -20f - i * 12f;
+            PropFactory.WoodFence(village, OnTerrain(new Vector3(-4f, 0, z)), OnTerrain(new Vector3(-4f, 0, z - 9f)), 0.25f);
+        }
+    }
+
+    static void LampStation(Transform parent, string id, string name, Vector3 pos, int reward)
+    {
+        var st = MakeStation(parent, id, name, OnTerrain(pos), 0f, 2, new[] { Req(ItemType.TamirCantasi, 1) }, null, reward, 7f,
+            new Vector3(0, 1.5f, 0), new Vector3(1.2f, 3f, 1.2f));
+        PropFactory.LampPostBroken(st.brokenVisual.transform);
+        PropFactory.LampPostFixed(st.fixedVisual.transform, out _);
+        Occupy(pos, 1.5f);
+    }
+
+    static void RuinStation(Transform parent, string id, string name, Vector3 pos)
+    {
+        var o = new PropFactory.HouseOptions { width = 6f, depth = 6.5f, wallHeight = 3f, roofHeight = 2.2f, lit = true, redRoof = true };
+        var st = MakeStation(parent, id, name, OnTerrainMin(pos, 4f), FaceCenter(pos), 5,
+            new[] { Req(ItemType.Civi, 6) }, new[] { ItemType.Cekic }, 10, 8f, new Vector3(0, 1.5f, 0f), new Vector3(7.6f, 3f, 8.2f));
+        PropFactory.RuinedHouse(st.brokenVisual.transform, o);
+        PropFactory.BuildHouseBody(st.fixedVisual.transform, o);
+        Occupy(pos, 5.5f);
+    }
+
+    // ================= ŞAPEL VE MEZARLIK =================
+
+    static void BuildChapelArea(Transform village)
+    {
+        var center = new Vector3(0, 0, 82f);
+        var st = MakeStation(village, "sapel", "Şapel çanı", OnTerrainMin(center, 6f), 180f, 6,
+            new[] { Req(ItemType.Halat, 1), Req(ItemType.Civi, 4) }, new[] { ItemType.Cekic }, 15, 14f,
+            new Vector3(0, 2f, 8.5f), new Vector3(4f, 4f, 2f));
+        PropFactory.Chapel(st.transform);
+        PropFactory.BellBroken(st.brokenVisual.transform);
+        PropFactory.BellFixed(st.fixedVisual.transform);
+        Occupy(center, 10f);
+        Occupy(center + new Vector3(0, 0, 8f), 4f);
+
+        var yard = new GameObject("Mezarlık").transform;
+        yard.SetParent(village);
+        // Demir çit, önde kapı boşluğu (köye bakan taraf: güney)
+        Vector3 C(float x, float z) => OnTerrain(new Vector3(x, 0, z));
+        PropFactory.IronFence(yard, C(-24, 60), C(-2.5f, 60));
+        PropFactory.IronFence(yard, C(2.5f, 60), C(24, 60));
+        PropFactory.IronFence(yard, C(24, 60), C(24, 104));
+        PropFactory.IronFence(yard, C(-24, 104), C(-24, 60));
+        PropFactory.IronFence(yard, C(24, 104), C(-24, 104));
+        foreach (var s in new[] { -1f, 1f }) Box(yard, C(s * 2.6f, 60) + new Vector3(0, 1.2f, 0), new Vector3(0.4f, 2.4f, 0.4f), M.darkStone, default, true);
+
+        int kind = 0;
+        for (float z = 64f; z < 102f; z += 3.2f)
+            for (float x = -21f; x <= 21f; x += 2.6f)
+            {
+                var p = new Vector3(x + Random.Range(-0.5f, 0.5f), 0, z + Random.Range(-0.6f, 0.6f));
+                if (Mathf.Abs(p.x) < 7f && p.z > 70f && p.z < 98f) continue; // şapel
+                if (Mathf.Abs(p.x) < 2.5f) continue;                            // orta yol
+                if (Random.value < 0.35f) continue;
+                if (Random.value < 0.04f) { PropFactory.OpenGrave(yard, OnTerrain(p), Random.Range(-10f, 10f)); continue; }
+                PropFactory.Tombstone(yard, OnTerrain(p), 180f + Random.Range(-10f, 10f), kind++ + Random.Range(0, 3));
+            }
+        foreach (var p in new[] { new Vector3(-18f, 0, 66f), new Vector3(19f, 0, 92f), new Vector3(-15f, 0, 99f), new Vector3(12f, 0, 63f) })
+            PropFactory.DeadTree(yard, OnTerrain(p), Random.Range(1.1f, 1.5f));
+        Occupy(new Vector3(0, 0, 82f), 26f);
+    }
+
+    // ================= ÇİFTLİK VE DEĞİRMEN =================
+
+    static void BuildFarm(Transform village)
+    {
+        var mill = new Vector3(66f, 0, -27f);
+        var st = MakeStation(village, "degirmen", "Değirmen", OnTerrainMin(mill, 3.4f), FaceCenter(mill) + 40f, 6,
+            new[] { Req(ItemType.TamirCantasi, 1), Req(ItemType.Civi, 4) }, new[] { ItemType.Cekic }, 12, 11f,
+            new Vector3(0, 2f, 0f), new Vector3(8.4f, 4f, 8.4f));
+        PropFactory.WindmillBase(st.transform);
+        PropFactory.WindmillSails(st.brokenVisual.transform, false);
+        PropFactory.WindmillSails(st.fixedVisual.transform, true);
+        PropFactory.HangingLantern(st.fixedVisual.transform, new Vector3(0.9f, 2.4f, 3.6f), true);
+        Occupy(mill, 9f);
+
+        var farm = new GameObject("Çiftlik").transform;
+        farm.SetParent(village);
+        var barnPos = new Vector3(42f, 0, -44f);
+        PropFactory.Barn(farm, OnTerrainMin(barnPos, 6f), FaceCenter(barnPos) - 20f);
+        Occupy(barnPos, 9f);
+
+        void FieldAt(Vector3 c, float rot, float w, float d)
+        {
+            PropFactory.Field(farm, OnTerrain(c), rot, w, d);
+            Occupy(c, Mathf.Max(w, d) * 0.55f);
+            var q = Quaternion.Euler(0, rot, 0);
+            Vector3 P(float x, float z) => OnTerrain(c + q * new Vector3(x, 0, z));
+            PropFactory.WoodFence(farm, P(-w / 2 - 1, -d / 2 - 1), P(w / 2 + 1, -d / 2 - 1));
+            PropFactory.WoodFence(farm, P(w / 2 + 1, -d / 2 - 1), P(w / 2 + 1, d / 2 + 1));
+            PropFactory.WoodFence(farm, P(w / 2 + 1, d / 2 + 1), P(-w / 2 - 1, d / 2 + 1));
+            PropFactory.Scarecrow(farm, P(Random.Range(-w / 4, w / 4), Random.Range(-d / 4, d / 4)), Random.Range(0, 360));
+        }
+        FieldAt(new Vector3(48f, 0, 2f), 8f, 14f, 18f);
+        FieldAt(new Vector3(78f, 0, 0f), -12f, 12f, 16f);
+        FieldAt(new Vector3(30f, 0, -28f), 20f, 10f, 12f);
+
+        PropFactory.HayStack(farm, OnTerrain(new Vector3(56f, 0, -40f)));
+        PropFactory.HayStack(farm, OnTerrain(new Vector3(60f, 0, -46f)));
+        PropFactory.HayBale(farm, OnTerrain(new Vector3(72f, 0, -16f)), 40f);
+        PropFactory.HayBale(farm, OnTerrain(new Vector3(74f, 0, -18f)), 70f);
+        Occupy(new Vector3(58f, 0, -43f), 4f);
+        Occupy(new Vector3(73f, 0, -17f), 2.5f);
+    }
+
+    // ================= ORMAN KULÜBESİ =================
+
+    static void BuildCabin(Transform village)
+    {
+        var p = new Vector3(-74f, 0, -38f);
+        PropFactory.Cabin(village, OnTerrainMin(p, 4f), FaceCenter(p) - 15f);
+        Occupy(p, 7f);
+        var camp = new Vector3(-62f, 0, -52f);
+        var fire = Group(village, "Sönmüş Ateş", OnTerrain(camp));
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * Mathf.PI / 4f;
+            Box(fire, new Vector3(Mathf.Cos(a) * 0.7f, 0.1f, Mathf.Sin(a) * 0.7f), Vector3.one * 0.3f, M.stone, new Vector3(0, a * 50f, 0));
+        }
+        for (int i = 0; i < 4; i++) Cyl(fire, new Vector3(0, 0.12f, 0), 0.12f, 0.9f, M.ash, new Vector3(80, i * 45f, 0));
+        PropFactory.FallenLog(village, OnTerrain(camp + new Vector3(1.8f, 0, 0.5f)), 80f);
+        Occupy(camp, 3f);
+    }
+
+    // ================= TOPLANABİLİRLER =================
+
+    static void BuildPickups()
+    {
+        var parent = new GameObject("Toplanabilirler").transform;
+        var pm = M.ForRuntime();
+
+        // Bölgelere göre erzak sayıları (merkez, yarıçap, adet)
+        var zones = new (Vector3 c, float r, int n)[]
+        {
+            (Vector3.zero, 36f, 18),                 // köy
+            (new Vector3(55f, 0, -15f), 30f, 10),    // çiftlik
+            (new Vector3(0, 0, 82f), 26f, 7),        // mezarlık
+            (new Vector3(-66f, 0, -40f), 18f, 6),    // kulübe
+            (new Vector3(0, 0, -75f), 25f, 5),       // güney yolu
+            (new Vector3(-45f, 0, 45f), 30f, 5),     // kuzeybatı orman
+            (new Vector3(55f, 0, 55f), 30f, 5),      // kuzeydoğu orman
+        };
+        foreach (var z in zones)
+            for (int i = 0; i < z.n; i++)
+            {
+                var p = FreeSpotNear(z.c, z.r, 0.8f);
+                if (p == null) continue;
+                Supply.Create(OnTerrain(p.Value), Random.value < 0.3f ? 2 : 1, Random.Range(0, Supply.VariantCount), NextId("erzak_"), parent, pm);
+                Occupy(p.Value, 1f);
+            }
+
+        // Akçe keseleri
+        for (int i = 0; i < 32; i++)
+        {
+            var p = FreeSpotNear(Vector3.zero, i < 12 ? 40f : 100f, 0.5f);
+            if (p == null) continue;
+            CoinPouch.Create(OnTerrain(p.Value), Random.Range(3, 7), NextId("akce_"), parent, pm);
+            Occupy(p.Value, 0.8f);
+        }
+
+        // Özel eşyalar: keşfedene ödül
+        void Item(ItemType t, int n, Vector3 near, float r)
+        {
+            var p = FreeSpotNear(near, r, 0.5f) ?? near;
+            ItemPickup.Create(OnTerrain(p), t, n, NextId("esya_"), parent, pm);
+            Occupy(p, 0.8f);
+        }
+        Item(ItemType.Cekic, 1, new Vector3(-70f, 0, -33f), 4f);     // avcı kulübesinin verandası
+        Item(ItemType.Pil, 1, new Vector3(-66f, 0, -44f), 6f);
+        Item(ItemType.Civi, 5, new Vector3(44f, 0, -36f), 5f);       // ahırın önü
+        Item(ItemType.Halat, 1, new Vector3(50f, 0, -48f), 5f);
+        Item(ItemType.Pil, 1, new Vector3(0f, 0, -60f), 8f);
+        Item(ItemType.Tutsu, 1, new Vector3(-14f, 0, 74f), 4f);      // mezarlık
+        Item(ItemType.IlkYardim, 1, new Vector3(20f, 0, 25f), 5f);
+        Item(ItemType.TamirCantasi, 1, new Vector3(70f, 0, -20f), 5f); // değirmen
+    }
+
+    static Vector3? FreeSpotNear(Vector3 c, float r, float size)
+    {
+        for (int tries = 0; tries < 60; tries++)
+        {
+            Vector2 d = Random.insideUnitCircle * r;
+            var p = c + new Vector3(d.x, 0, d.y);
+            if (p.magnitude > 110f) continue;
+            if (IsFree(p, size, 0.5f)) return p;
+        }
+        return null;
+    }
+
+    // ================= ORMAN =================
+
+    static void BuildForest()
+    {
+        var forest = new GameObject("Orman").transform;
+        int trees = 0;
+        for (int i = 0; i < 9000 && trees < 750; i++)
+        {
+            Vector2 d = Random.insideUnitCircle * 165f;
+            var p = new Vector3(d.x, 0, d.y);
+            float r = d.magnitude;
+            float density = r < 38f ? 0.04f : r < 55f ? 0.3f : r < 95f ? 0.75f : 0.95f;
+            if (Random.value > density) continue;
+            float size = r > 100f ? 2.2f : 1.6f;
+            if (!IsFree(p, size, r < 60f ? 2.5f : 1.5f)) continue;
+            float scale = Random.Range(0.8f, 1.35f) * (r > 105f ? 1.3f : 1f);
+            float k = Random.value;
+            if (k < 0.72f) PropFactory.PineTree(forest, OnTerrain(p), scale);
+            else if (k < 0.86f) PropFactory.DeadTree(forest, OnTerrain(p), scale);
+            else PropFactory.LeafTree(forest, OnTerrain(p), scale);
+            Occupy(p, size);
+            trees++;
+        }
+        for (int i = 0; i < 400; i++)
+        {
+            Vector2 d = Random.insideUnitCircle * 120f;
+            var p = new Vector3(d.x, 0, d.y);
+            if (d.magnitude < 15f || !IsFree(p, 1f, 1.5f)) continue;
+            float k = Random.value;
+            if (k < 0.4f) PropFactory.Bush(forest, OnTerrain(p));
+            else if (k < 0.7f) PropFactory.Rock(forest, OnTerrain(p), Random.Range(0.6f, 2.2f));
+            else if (k < 0.85f) PropFactory.Stump(forest, OnTerrain(p), false);
+            else PropFactory.FallenLog(forest, OnTerrain(p), Random.Range(0, 360));
+            Occupy(p, 1.2f);
+        }
+    }
+
+    // ================= OYUNCU, CANAVARLAR, YÖNETİCİLER =================
+
+    static GameObject BuildManagers()
+    {
+        var go = new GameObject("Oyun");
+        go.AddComponent<AudioManager>();
+        go.AddComponent<Atmosphere>();
+        go.AddComponent<GameManager>();
+        go.AddComponent<GameFlow>();
+        go.AddComponent<Jumpscare>().face = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Resources/Gorsel/canavar_yuz.png");
+        go.AddComponent<GameHUD>();
+        go.AddComponent<MainMenuUI>();
+        go.AddComponent<StoryUI>();
+        go.AddComponent<ShopUI>();
+        go.AddComponent<OverlayUI>();
+        return go;
+    }
+
+    static PlayerController BuildPlayer(Vector3 pos, float rotY)
+    {
+        var player = new GameObject("Oyuncu");
+        player.transform.SetPositionAndRotation(OnTerrain(pos) + Vector3.up * 0.1f, Quaternion.Euler(0, rotY, 0));
+        var cc = player.AddComponent<CharacterController>();
+        cc.height = 1.8f;
+        cc.radius = 0.35f;
+        cc.center = new Vector3(0, 0.9f, 0);
+        cc.slopeLimit = 50f;
+        cc.stepOffset = 0.45f;
+
+        var camGo = new GameObject("Kamera");
+        camGo.tag = "MainCamera";
+        camGo.transform.SetParent(player.transform, false);
+        camGo.transform.localPosition = new Vector3(0, 1.62f, 0);
+        var cam = camGo.AddComponent<Camera>();
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.012f, 0.014f, 0.018f);
+        cam.nearClipPlane = 0.05f;
+        cam.farClipPlane = 90f;
+        cam.fieldOfView = 68f;
+        camGo.AddComponent<AudioListener>();
+
+        var flash = new GameObject("Fener").AddComponent<Light>();
+        flash.transform.SetParent(camGo.transform, false);
+        flash.transform.localPosition = new Vector3(0.25f, -0.22f, 0.15f);
+        flash.type = LightType.Spot;
+        flash.range = 15f;
+        flash.spotAngle = 40f;
+        flash.intensity = 2.2f;
+        flash.color = new Color(1f, 0.93f, 0.8f);
+        flash.shadows = LightShadows.Soft;
+        flash.enabled = true;
+
+        var pc = player.AddComponent<PlayerController>();
+        pc.cam = cam;
+        pc.flashlight = flash;
+        return pc;
+    }
+
+    static void BuildMonsters(GameManager gm)
+    {
+        var mm = M.ForMonster();
+        var parent = new GameObject("Canavarlar").transform;
+        var spawnPts = new List<Transform>();
+        for (int i = 0; i < 10; i++)
+        {
+            float a = i * 36f + Random.Range(-10f, 10f);
+            var p = Quaternion.Euler(0, a, 0) * new Vector3(0, 0, Random.Range(70f, 100f));
+            var t = new GameObject("Canavar Doğma Noktası " + (i + 1)).transform;
+            t.SetParent(parent);
+            t.position = OnTerrain(p);
+            spawnPts.Add(t);
+        }
+        gm.monsterSpawnPoints = spawnPts.ToArray();
+
+        var m1 = MonsterBuilder.Build(OnTerrain(new Vector3(72f, 0, 62f)), mm);
+        m1.transform.SetParent(parent, true);
+        var m2 = MonsterBuilder.Build(OnTerrain(new Vector3(-82f, 0, -72f)), mm);
+        m2.transform.SetParent(parent, true);
+        m2.name = "Canavar 2";
+        gm.monsterTemplate = m1;
+    }
+
+    static void BuildMenuCamera(GameFlow flow)
+    {
+        var camGo = new GameObject("Menü Kamerası");
+        var cam = camGo.AddComponent<Camera>();
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.012f, 0.014f, 0.018f);
+        cam.farClipPlane = 90f;
+        cam.fieldOfView = 55f;
+        cam.depth = 1;
+        flow.menuCamera = cam;
+        // Menüde de kameranın önünü hafifçe aydınlatan ışık
+        var l = new GameObject("Menü Işığı").AddComponent<Light>();
+        l.transform.SetParent(camGo.transform, false);
+        l.type = LightType.Spot;
+        l.range = 30f;
+        l.spotAngle = 70f;
+        l.intensity = 0.8f;
+        l.color = new Color(0.6f, 0.65f, 0.8f);
+
+        var path = new List<Transform>();
+        void Point(Vector3 pos, Vector3 look)
+        {
+            var t = new GameObject("Menü Kamera Noktası").transform;
+            t.SetParent(camGo.transform.parent);
+            t.position = OnTerrain(pos) + Vector3.up * pos.y;
+            t.rotation = Quaternion.LookRotation(OnTerrain(look) + Vector3.up * look.y - t.position);
+            path.Add(t);
+        }
+        Point(new Vector3(-26f, 2.5f, -24f), new Vector3(0f, 2f, 0f));
+        Point(new Vector3(-6f, 2.0f, -16f), new Vector3(0f, 1f, 0f));
+        Point(new Vector3(16f, 2.8f, -8f), new Vector3(25f, 2f, 15f));
+        Point(new Vector3(8f, 3.5f, 36f), new Vector3(0f, 6f, 82f));
+        Point(new Vector3(-18f, 3f, 12f), new Vector3(-23f, 1.5f, 22f));
+        flow.menuCameraPath = path.ToArray();
+        camGo.transform.SetPositionAndRotation(path[0].position, path[0].rotation);
+    }
+
+    static void BuildLighting(Atmosphere atmo)
+    {
+        RenderSettings.skybox = null;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = atmo.ambient;
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = atmo.fogDensity;
+        RenderSettings.fogColor = atmo.fogColor;
+
+        var moon = new GameObject("Ay Işığı").AddComponent<Light>();
+        moon.type = LightType.Directional;
+        moon.color = new Color(0.55f, 0.65f, 1f);
+        moon.intensity = atmo.moonIntensity;
+        moon.shadows = LightShadows.None;
+        moon.transform.rotation = Quaternion.Euler(40f, -40f, 0f);
+        atmo.moon = moon;
+    }
+
+    /// <summary>Hareket etmeyen nesneleri statik işaretler: Unity onları birleştirip daha hızlı çizer.</summary>
+    static void MarkStatic(Transform t)
+    {
+        if (t.GetComponent<Spinner>() || t.GetComponent<Sway>() || t.GetComponent<Pickup>()) return;
+        GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+        foreach (Transform c in t) MarkStatic(c);
+    }
+}

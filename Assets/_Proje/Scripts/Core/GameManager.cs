@@ -1,0 +1,305 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>Nesneleri oyun içinde oluştururken kullanılan malzemeler.</summary>
+[Serializable]
+public class PropMaterials
+{
+    public Material wood, darkWood, cloth, rope, glass, metal, gold, leather, food;
+}
+
+/// <summary>
+/// Oyuncunun kaynakları (erzak, akçe, can, pil, eşyalar) ve köyün ilerlemesi.
+/// Kayıt alma ve yükleme de buradan yapılır.
+/// </summary>
+public class GameManager : MonoBehaviour
+{
+    public static GameManager Instance { get; private set; }
+    public static PropMaterials Materials => Instance != null ? Instance.materials : null;
+
+    [Header("Başlangıç")]
+    public int startCoins = 20;
+    public int startHealth = 3;
+    public int maxHealth = 5;
+
+    [Header("Fener")]
+    [Tooltip("Normal fenerin pili kaç saniyede biter.")]
+    public float batterySeconds = 420f;
+    [Tooltip("Güçlü fenerin pili kaç saniyede biter.")]
+    public float strongBatterySeconds = 720f;
+
+    [Header("Zorluk")]
+    [Tooltip("Bu kadar onarımdan sonra yeni bir canavar gelir.")]
+    public int[] extraMonsterAt = { 3, 6 };
+    public float monsterSpeedUpPerUpgrade = 0.12f;
+
+    [Header("Bağlantılar")]
+    public PropMaterials materials = new PropMaterials();
+    public Monster monsterTemplate;
+    public Transform[] monsterSpawnPoints;
+    public Transform respawnPoint;
+
+    public int Supplies { get; private set; }
+    public int Coins { get; private set; }
+    public int Health { get; private set; }
+    public float Battery { get; private set; } = 100f;
+    public bool StrongFlashlight { get; private set; }
+    public int CompletedUpgrades { get; private set; }
+    public int TotalUpgrades => UpgradeStation.All.Count;
+    public bool Won => TotalUpgrades > 0 && CompletedUpgrades >= TotalUpgrades;
+
+    readonly Dictionary<ItemType, int> items = new Dictionary<ItemType, int>();
+    readonly HashSet<string> collected = new HashSet<string>();
+    int spawnedExtraMonsters;
+
+    public event Action Changed;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => Instance = null;
+
+    void Awake()
+    {
+        Instance = this;
+        Coins = startCoins;
+        Health = startHealth;
+    }
+
+    void Notify() => Changed?.Invoke();
+
+    // ---------- Kaynaklar ----------
+
+    public void AddSupplies(int amount) { Supplies += amount; Notify(); }
+
+    /// <summary>En fazla amount kadar erzak alır, gerçekte alınanı döndürür.</summary>
+    public int TakeSupplies(int amount)
+    {
+        int taken = Mathf.Clamp(amount, 0, Supplies);
+        Supplies -= taken;
+        if (taken > 0) Notify();
+        return taken;
+    }
+
+    public void AddCoins(int amount) { Coins += amount; Notify(); }
+
+    public bool SpendCoins(int amount)
+    {
+        if (Coins < amount) return false;
+        Coins -= amount;
+        Notify();
+        return true;
+    }
+
+    public void Heal(int amount) { Health = Mathf.Min(maxHealth, Health + amount); Notify(); }
+
+    // ---------- Fener ----------
+
+    public void DrainBattery(float seconds, float multiplier = 1f)
+    {
+        float total = StrongFlashlight ? strongBatterySeconds : batterySeconds;
+        Battery = Mathf.Max(0f, Battery - 100f * seconds * multiplier / total);
+    }
+
+    public void RechargeBattery() { Battery = 100f; Notify(); }
+
+    // ---------- Eşyalar ----------
+
+    public int ItemCount(ItemType t) => items.TryGetValue(t, out var n) ? n : 0;
+    public bool HasItem(ItemType t) => ItemCount(t) > 0;
+
+    public void AddItem(ItemType t, int count)
+    {
+        if (ItemDB.Get(t).permanent)
+        {
+            if (t == ItemType.ElFeneri) { StrongFlashlight = true; Battery = 100f; }
+        }
+        else
+        {
+            items[t] = ItemCount(t) + count;
+        }
+        Notify();
+    }
+
+    public bool RemoveItem(ItemType t, int count = 1)
+    {
+        if (ItemCount(t) < count) return false;
+        items[t] = ItemCount(t) - count;
+        if (items[t] <= 0) items.Remove(t);
+        Notify();
+        return true;
+    }
+
+    /// <summary>Envanterdeki eşyalar, dükkân sırasıyla.</summary>
+    public List<ItemType> OwnedItems()
+    {
+        var list = new List<ItemType>();
+        foreach (var t in ItemDB.ShopOrder) if (HasItem(t)) list.Add(t);
+        return list;
+    }
+
+    public bool CanBuy(ItemType t)
+    {
+        var info = ItemDB.Get(t);
+        if (info.permanent && t == ItemType.ElFeneri && StrongFlashlight) return false;
+        if (info.tool && HasItem(t)) return false;
+        return Coins >= info.price;
+    }
+
+    public bool Buy(ItemType t)
+    {
+        if (!CanBuy(t)) return false;
+        var info = ItemDB.Get(t);
+        SpendCoins(info.price);
+        AddItem(t, info.packSize);
+        return true;
+    }
+
+    // ---------- Dünya ----------
+
+    public void MarkCollected(string id) => collected.Add(id);
+
+    public void UpgradeCompleted(UpgradeStation station)
+    {
+        CompletedUpgrades++;
+        AddCoins(station.coinReward);
+        foreach (var m in Monster.All) m.chaseSpeed += monsterSpeedUpPerUpgrade;
+
+        if (Won)
+        {
+            GameFlow.Instance.Victory();
+            return;
+        }
+
+        GameHUD.Show($"{station.displayName} onarıldı! +{station.coinReward} akçe. Karanlıkta bir şey öfkeyle uludu...", 5f);
+        AudioManager.PlayAt("hirlama", FarPointFromPlayer(40f), 0.9f, 120f, 0.7f);
+        SpawnExtraMonsters();
+        GameFlow.Instance.SaveNow();
+        Notify();
+    }
+
+    void SpawnExtraMonsters()
+    {
+        int wanted = 0;
+        foreach (int at in extraMonsterAt) if (CompletedUpgrades >= at) wanted++;
+        while (spawnedExtraMonsters < wanted && monsterTemplate != null)
+        {
+            var pos = FarPointFromPlayer(55f);
+            var m = Instantiate(monsterTemplate, pos, Quaternion.identity);
+            m.name = "Canavar (yeni)";
+            m.chaseSpeed = monsterTemplate.chaseSpeed;
+            spawnedExtraMonsters++;
+        }
+    }
+
+    Vector3 FarPointFromPlayer(float minDistance)
+    {
+        var player = GameFlow.Instance != null ? GameFlow.Instance.player : null;
+        Vector3 best = Vector3.zero;
+        float bestD = -1f;
+        if (monsterSpawnPoints != null)
+            foreach (var sp in monsterSpawnPoints)
+            {
+                if (sp == null) continue;
+                float d = player ? Vector3.Distance(sp.position, player.transform.position) : 999f;
+                if (d > bestD) { bestD = d; best = sp.position; }
+                if (d > minDistance && UnityEngine.Random.value < 0.5f) return sp.position;
+            }
+        return best;
+    }
+
+    /// <summary>Hayalet/canavar yakaladığında erzak etrafa saçılır.</summary>
+    public void ScatterSupplies(Vector3 around, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 dir = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(3f, 7f);
+            var p = Shapes.OnGround(new Vector3(around.x + dir.x, 0f, around.z + dir.y));
+            Supply.Create(p, 1, UnityEngine.Random.Range(0, Supply.VariantCount));
+        }
+    }
+
+    /// <summary>Canavar yakaladıktan sonra çağrılır.</summary>
+    public void LoseHeart()
+    {
+        Health--;
+        int lost = TakeSupplies(Mathf.CeilToInt(Supplies * 0.3f));
+        var player = GameFlow.Instance.player;
+        if (lost > 0) ScatterSupplies(player.transform.position, lost);
+        Notify();
+
+        if (Health <= 0)
+        {
+            GameFlow.Instance.GameOver();
+            return;
+        }
+
+        if (respawnPoint) player.Teleport(respawnPoint.position, respawnPoint.eulerAngles.y);
+        GameHUD.Show(lost > 0
+            ? $"Köy meydanında uyandın. {lost} erzak karanlıkta kaldı. Kalan can: {Health}"
+            : $"Köy meydanında uyandın. Kalan can: {Health}", 5f);
+        foreach (var m in Monster.All) m.RetreatFar();
+    }
+
+    // ---------- Kayıt ----------
+
+    public SaveData BuildSave(string saveName, float playTime)
+    {
+        var player = GameFlow.Instance.player;
+        var d = new SaveData
+        {
+            name = saveName,
+            playTime = playTime,
+            supplies = Supplies,
+            coins = Coins,
+            health = Health,
+            battery = Battery,
+            strongFlashlight = StrongFlashlight,
+            playerPosition = player.transform.position,
+            playerRotationY = player.transform.eulerAngles.y,
+            completedUpgrades = CompletedUpgrades,
+            totalUpgrades = TotalUpgrades,
+        };
+        foreach (var kv in items) d.items.Add(new ItemStack { type = kv.Key, count = kv.Value });
+        d.collected.AddRange(collected);
+        foreach (var p in Pickup.All)
+            if (p is Supply s && string.IsNullOrEmpty(s.id))
+                d.dropped.Add(new DroppedSupply { position = s.transform.position, amount = s.amount, variant = s.variant });
+        foreach (var st in UpgradeStation.All) d.stations.Add(st.ToSave());
+        foreach (var t in PlacedTrap.All)
+            if (!t.sprung) d.traps.Add(new PlacedTrapSave { type = t.type, position = t.transform.position, rotationY = t.transform.eulerAngles.y });
+        return d;
+    }
+
+    public void ApplySave(SaveData d)
+    {
+        Supplies = d.supplies;
+        Coins = d.coins;
+        Health = Mathf.Max(1, d.health);
+        Battery = d.battery;
+        StrongFlashlight = d.strongFlashlight;
+        items.Clear();
+        foreach (var it in d.items) items[it.type] = it.count;
+
+        collected.Clear();
+        foreach (var id in d.collected) collected.Add(id);
+        foreach (var p in Pickup.All.ToArray())
+            if (!string.IsNullOrEmpty(p.id) && collected.Contains(p.id)) Destroy(p.gameObject);
+        foreach (var dr in d.dropped) Supply.Create(dr.position, dr.amount, dr.variant);
+
+        CompletedUpgrades = 0;
+        foreach (var s in d.stations)
+        {
+            var st = UpgradeStation.All.Find(x => x.id == s.id);
+            if (st == null) continue;
+            st.FromSave(s);
+            if (st.Done) CompletedUpgrades++;
+        }
+        foreach (var m in Monster.All) m.chaseSpeed += monsterSpeedUpPerUpgrade * CompletedUpgrades;
+
+        foreach (var t in d.traps) PlacedTrap.Create(t.type, t.position, t.rotationY);
+
+        GameFlow.Instance.player.Teleport(d.playerPosition, d.playerRotationY);
+        SpawnExtraMonsters();
+        Notify();
+    }
+}

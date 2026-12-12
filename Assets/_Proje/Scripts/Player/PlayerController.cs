@@ -1,0 +1,314 @@
+using UnityEngine;
+
+/// <summary>
+/// Birinci şahıs oyuncu: yürüme, koşma (dayanıklılık), çömelme, fener (pil),
+/// etkileşim, eşya kullanma ve korku efektleri.
+/// </summary>
+[RequireComponent(typeof(CharacterController))]
+public class PlayerController : MonoBehaviour
+{
+    public Camera cam;
+    public Light flashlight;
+
+    [Header("Hareket")]
+    public float walkSpeed = 3.2f;
+    public float runSpeed = 5.8f;
+    public float crouchSpeed = 1.6f;
+    public float gravity = -20f;
+    [Tooltip("Kaç saniye koşabilirsin.")]
+    public float staminaSeconds = 6f;
+    public float staminaRegen = 0.6f;
+
+    [Header("Bakış")]
+    [Tooltip("Derece / piksel (Ayarlar'daki hassasiyetle çarpılır).")]
+    public float mouseSensitivity = 0.12f;
+    public float standEyeHeight = 1.62f;
+    public float crouchEyeHeight = 1.0f;
+
+    [Header("Fener")]
+    public float weakRange = 15f, weakAngle = 40f, weakIntensity = 2.2f;
+    public float strongRange = 28f, strongAngle = 55f, strongIntensity = 3.4f;
+
+    [Header("Etkileşim")]
+    public float interactDistance = 2.8f;
+
+    public IInteractable CurrentTarget { get; private set; }
+    public int SelectedSlot { get; set; }
+    public float Stamina01 { get; private set; } = 1f;
+    public float Fear { get; private set; }
+    public bool Crouching { get; private set; }
+    /// <summary>Canavarların seni duyabileceği mesafe.</summary>
+    public float NoiseRadius { get; private set; }
+    /// <summary>Jumpscare sırasında kontrol kapanır.</summary>
+    public bool Frozen { get; set; }
+    public bool FlashlightOn => flashlight != null && flashlight.enabled;
+
+    CharacterController controller;
+    float pitch, verticalVelocity, shakeTime, shakeStrength, flickerUntil, stepTimer, bobPhase, eyeHeight;
+    bool exhausted;
+
+    void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        if (cam == null) cam = GetComponentInChildren<Camera>();
+        eyeHeight = standEyeHeight;
+    }
+
+    void Update()
+    {
+        bool playing = GameFlow.IsPlaying && !Frozen;
+        if (playing)
+        {
+            Look();
+            Move();
+            HandleItems();
+            UpdateInteraction();
+            if (InputBridge.FlashlightPressed() && flashlight)
+            {
+                flashlight.enabled = !flashlight.enabled && GameManager.Instance.Battery > 0f;
+                AudioManager.Play2D("tik", 0.6f, 0.7f);
+            }
+        }
+        else
+        {
+            CurrentTarget = null;
+            NoiseRadius = 0f;
+        }
+
+        UpdateFlashlight();
+        UpdateFear();
+        UpdateCamera();
+    }
+
+    // ---------- Hareket ----------
+
+    void Look()
+    {
+        Vector2 d = InputBridge.Look() * mouseSensitivity * GameSettings.Sensitivity;
+        transform.Rotate(0f, d.x, 0f);
+        pitch = Mathf.Clamp(pitch - d.y, -85f, 85f);
+    }
+
+    void Move()
+    {
+        Vector2 input = InputBridge.Move();
+        bool moving = input.sqrMagnitude > 0.01f;
+        Crouching = InputBridge.Crouch();
+
+        bool wantRun = InputBridge.Run() && moving && !Crouching && !exhausted && input.y > 0.1f;
+        if (wantRun)
+        {
+            Stamina01 -= Time.deltaTime / staminaSeconds;
+            if (Stamina01 <= 0f) { Stamina01 = 0f; exhausted = true; }
+        }
+        else
+        {
+            Stamina01 = Mathf.Min(1f, Stamina01 + Time.deltaTime * staminaRegen / staminaSeconds * (moving ? 0.6f : 1f));
+            if (exhausted && Stamina01 > 0.35f) exhausted = false;
+        }
+
+        float speed = Crouching ? crouchSpeed : wantRun ? runSpeed : walkSpeed;
+        Vector3 move = (transform.right * input.x + transform.forward * input.y) * speed;
+
+        if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
+        verticalVelocity += gravity * Time.deltaTime;
+        move.y = verticalVelocity;
+        controller.Move(move * Time.deltaTime);
+
+        // Ses: koşmak uzaktan duyulur, çömelmek neredeyse sessizdir.
+        NoiseRadius = !moving ? 0f : Crouching ? 3f : wantRun ? 30f : 11f;
+
+        if (moving && controller.isGrounded)
+        {
+            float interval = Crouching ? 0.75f : wantRun ? 0.32f : 0.5f;
+            bobPhase += Time.deltaTime / interval * Mathf.PI;
+            stepTimer -= Time.deltaTime;
+            if (stepTimer <= 0f)
+            {
+                stepTimer = interval;
+                AudioManager.Play2D("adim" + Random.Range(1, 4), Crouching ? 0.15f : wantRun ? 0.55f : 0.35f, Random.Range(0.9f, 1.1f));
+            }
+        }
+    }
+
+    public void Teleport(Vector3 pos, float rotY)
+    {
+        controller.enabled = false;
+        transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, rotY, 0f));
+        controller.enabled = true;
+        verticalVelocity = 0f;
+        pitch = 0f;
+    }
+
+    // ---------- Kamera ----------
+
+    void UpdateCamera()
+    {
+        float targetEye = Crouching ? crouchEyeHeight : standEyeHeight;
+        eyeHeight = Mathf.Lerp(eyeHeight, targetEye, Time.deltaTime * 8f);
+
+        Vector3 pos = new Vector3(0f, eyeHeight, 0f);
+        if (NoiseRadius > 0f) pos += new Vector3(Mathf.Cos(bobPhase) * 0.03f, Mathf.Abs(Mathf.Sin(bobPhase)) * 0.045f, 0f);
+
+        if (shakeTime > 0f)
+        {
+            shakeTime -= Time.unscaledDeltaTime;
+            pos += Random.insideUnitSphere * shakeStrength;
+        }
+        // Çok korkunca hafif titreme
+        pos += Random.insideUnitSphere * Mathf.Max(0f, Fear - 0.6f) * 0.015f;
+
+        if (!Frozen)
+        {
+            cam.transform.localPosition = pos;
+            cam.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+    }
+
+    public void Shake(float seconds, float strength = 0.08f)
+    {
+        shakeTime = Mathf.Max(shakeTime, seconds);
+        shakeStrength = strength;
+    }
+
+    // ---------- Fener ----------
+
+    void UpdateFlashlight()
+    {
+        if (flashlight == null) return;
+        var gm = GameManager.Instance;
+        bool strong = gm.StrongFlashlight;
+        flashlight.range = strong ? strongRange : weakRange;
+        flashlight.spotAngle = strong ? strongAngle : weakAngle;
+        float baseIntensity = strong ? strongIntensity : weakIntensity;
+
+        if (flashlight.enabled && GameFlow.IsPlaying)
+        {
+            gm.DrainBattery(Time.deltaTime);
+            if (gm.Battery <= 0f)
+            {
+                flashlight.enabled = false;
+                GameHUD.Show("Fenerin pili bitti! Dükkândan pil alabilirsin.", 4f);
+            }
+        }
+
+        // Pil azken ve canavar yakınken titrer, pil azaldıkça kararır.
+        float battery01 = gm.Battery / 100f;
+        float dim = Mathf.Lerp(0.45f, 1f, Mathf.Clamp01(battery01 * 3f));
+        bool flicker = Time.time < flickerUntil || (battery01 < 0.15f && Random.value < 0.04f);
+        flashlight.intensity = baseIntensity * dim * (flicker ? (Random.value < 0.3f ? 0.05f : Random.Range(0.4f, 1f)) : 1f);
+        if (GameFlow.State == FlowState.MainMenu || GameFlow.State == FlowState.Story) flashlight.intensity = 0f;
+    }
+
+    public void Flicker(float seconds) => flickerUntil = Mathf.Max(flickerUntil, Time.time + seconds);
+
+    /// <summary>Fener açıkken bu nokta ışık konisinin içinde mi (ve arada engel yok mu)?</summary>
+    public bool IsLighting(Vector3 point)
+    {
+        if (!FlashlightOn) return false;
+        Vector3 from = flashlight.transform.position;
+        Vector3 to = point - from;
+        if (to.magnitude > flashlight.range) return false;
+        if (Vector3.Angle(flashlight.transform.forward, to) > flashlight.spotAngle * 0.5f) return false;
+        return !Physics.Raycast(from, to.normalized, to.magnitude - 0.5f, ~0, QueryTriggerInteraction.Ignore);
+    }
+
+    /// <summary>Oyuncu bu noktaya bakıyor mu (görüş açısında ve arada engel yok)?</summary>
+    public bool IsLookingAt(Vector3 point, float maxAngle = 28f)
+    {
+        Vector3 from = cam.transform.position;
+        Vector3 to = point - from;
+        if (Vector3.Angle(cam.transform.forward, to) > maxAngle) return false;
+        return !Physics.Raycast(from, to.normalized, to.magnitude - 0.5f, ~0, QueryTriggerInteraction.Ignore);
+    }
+
+    // ---------- Korku ----------
+
+    void UpdateFear()
+    {
+        float target = 0f;
+        foreach (var m in Monster.All)
+        {
+            float d = Vector3.Distance(m.transform.position, transform.position);
+            float f = Mathf.InverseLerp(30f, 4f, d);
+            if (m.IsChasing) f = Mathf.Max(f, 0.75f);
+            target = Mathf.Max(target, f);
+            if (d < 10f) Flicker(0.15f);
+        }
+        Fear = Mathf.MoveTowards(Fear, target, Time.deltaTime * (target > Fear ? 1.5f : 0.3f));
+        if (AudioManager.Instance) AudioManager.Instance.SetFear(GameFlow.IsPlaying ? Fear : 0f);
+    }
+
+    // ---------- Etkileşim ve eşyalar ----------
+
+    void UpdateInteraction()
+    {
+        CurrentTarget = null;
+        var ray = new Ray(cam.transform.position, cam.transform.forward);
+        if (Physics.Raycast(ray, out var hit, interactDistance, ~0, QueryTriggerInteraction.Collide))
+            CurrentTarget = hit.collider.GetComponentInParent<IInteractable>();
+        if (CurrentTarget != null && string.IsNullOrEmpty(CurrentTarget.Prompt)) CurrentTarget = null;
+
+        if (CurrentTarget != null && InputBridge.InteractPressed())
+            CurrentTarget.Interact(this);
+    }
+
+    void HandleItems()
+    {
+        var owned = GameManager.Instance.OwnedItems();
+        int n = InputBridge.NumberPressed();
+        if (n >= 0 && n < owned.Count) SelectedSlot = n;
+        float s = InputBridge.Scroll();
+        if (s != 0f && owned.Count > 0) SelectedSlot = (SelectedSlot - (int)s + owned.Count) % owned.Count;
+        if (owned.Count > 0) SelectedSlot = Mathf.Clamp(SelectedSlot, 0, owned.Count - 1);
+
+        if (!InputBridge.UsePressed()) return;
+        if (owned.Count == 0) { GameHUD.Show("Kullanacak eşyan yok. Dükkândan alabilirsin.", 2.5f); return; }
+        UseItem(owned[SelectedSlot]);
+    }
+
+    void UseItem(ItemType t)
+    {
+        var gm = GameManager.Instance;
+        var info = ItemDB.Get(t);
+        if (!info.usable)
+        {
+            GameHUD.Show($"{info.name} onarımlarda kendiliğinden kullanılır.", 2.5f);
+            return;
+        }
+
+        switch (t)
+        {
+            case ItemType.Tuzak:
+            case ItemType.TuzakIp:
+                Vector3 p = transform.position + transform.forward * 1.6f;
+                p = Shapes.OnGround(p);
+                if (SafeZone.At(p) != null) { GameHUD.Show("Burada canavar yok, tuzağı karanlığa kur.", 2.5f); return; }
+                PlacedTrap.Create(t, p, transform.eulerAngles.y + (t == ItemType.TuzakIp ? 0f : Random.Range(0f, 360f)));
+                AudioManager.Play2D("kapan", 0.3f, 1.4f);
+                GameHUD.Show(info.name + " kuruldu.", 2f);
+                break;
+
+            case ItemType.Pil:
+                gm.RechargeBattery();
+                AudioManager.Play2D("tik", 0.8f, 0.8f);
+                GameHUD.Show("Fenerin pili doldu.", 2f);
+                break;
+
+            case ItemType.Tutsu:
+                int fled = 0;
+                foreach (var m in Monster.All)
+                    if (Vector3.Distance(m.transform.position, transform.position) < 18f) { m.Stun(1.5f, false); m.RetreatFar(); fled++; }
+                AudioManager.Play2D("fisilti", 0.6f, 0.6f);
+                GameHUD.Show(fled > 0 ? "Tütsünün dumanı yayıldı... Bir şey çığlık atarak uzaklaştı." : "Tütsü yandı. Etrafta kaçıracak bir şey yoktu.", 3f);
+                break;
+
+            case ItemType.IlkYardim:
+                if (gm.Health >= gm.maxHealth) { GameHUD.Show("Canın zaten dolu.", 2f); return; }
+                gm.Heal(1);
+                GameHUD.Show("+1 can", 2f);
+                break;
+        }
+        gm.RemoveItem(t, 1);
+    }
+}
