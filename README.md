@@ -4,7 +4,7 @@ Bir köyde geçen, birinci şahıs bir korku oyunu. Erzak toplayıp köyü
 geliştiriyorsun; "hayalet"ler seni korkutup ilerlemeni zorlaştırıyor.
 Ayrıntılar: [docs/oyun-fikri.md](docs/oyun-fikri.md)
 
-**Motor:** Unity 6.7 LTS
+**Motor:** Unity 6.7 LTS · **Görünüm:** birinci şahıs · **Paylaşım:** tarayıcı (WebGL)
 
 ## Projeyi bilgisayarında açmak
 1. Repoyu bilgisayarına indir (GitHub Desktop ile "Clone" en kolayı ya da

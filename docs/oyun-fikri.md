@@ -21,10 +21,10 @@ oynanabilir bir temel.
 1. Unity proje iskeleti (bu repo).
 2. Oynanabilir prototip ("gri kutu"): küçük köy alanı, birinci şahıs
    yürüme ve fener, erzak toplama, erzakla bir geliştirme, bir hayalet.
-3. Atmosfer (sis, ışık, ses) ve paylaşılabilir bir sürüm.
+3. Atmosfer (sis, ışık, ses) ve tarayıcıda oynanan (WebGL) bir sürüm,
+   örneğin itch.io'ya yüklenebilir.
 
 ## Açık sorular
-- Paylaşım: tarayıcıda oynanan sürüm (WebGL) mi, indirilen .exe mi?
 - Hayaletler oyuncuya tam olarak ne yapacak? (erzak düşürtme, yol kapatma,
   ışıkları söndürme...)
 - Gece/gündüz döngüsü olacak mı?
