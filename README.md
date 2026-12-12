@@ -28,3 +28,20 @@ Assets/_Proje/
   Audio/      sesler
 docs/         oyun fikri ve notlar
 ```
+
+## Prototipi denemek
+1. Projeyi Unity'de aç ve kodların derlenmesini bekle.
+2. Üst menüden **korkuOyn > Prototip sahnesini oluştur**'a tıkla.
+   Sahne `Assets/_Proje/Scenes/Prototip.unity` olarak kaydedilir.
+3. **Play** düğmesine bas.
+
+**Kontroller:** WASD yürü · Shift koş · Fare bak · E etkileşim · F fener ·
+Esc fareyi serbest bırak
+
+**Oyun:** Köyde 20 erzak var. Kuyu (4), fener direği (3) ve yıkık ev (6)
+erzakla onarılır. Hayalet seni görünce kovalar; fenerini 1,5 saniye
+üstünde tutarsan kaçar. Yakalarsa ekran kızarır ve 2 erzağın etrafa saçılır.
+Her onarımdan sonra hayalet biraz hızlanır.
+
+Ayarları (hızlar, gereken erzak sayısı vb.) sahnedeki nesneleri seçip
+Inspector'dan değiştirebilirsin.
