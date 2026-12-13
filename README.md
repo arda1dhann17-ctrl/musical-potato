@@ -29,7 +29,7 @@ korkutup ilerlemeni zorlaştırıyor. Ayrıntılar: [docs/oyun-fikri.md](docs/oy
 | Q | Seçili eşyayı kullan (tuzak kur, pil tak, tütsü yak...) |
 | Esc / P | Duraklat |
 
-**Telefonda** (oyun açılınca "TELEFON" seç, telefonu yan çevir): sol altta parmağını
+**Telefonda** (şimdilik kapalı; açmak için `GameSettings.PhoneSupport = true`. Açıkken oyun başında "TELEFON" seçilir): sol altta parmağını
 sürükleyerek yürü, ekranın sağında kaydırarak bak. Düğmeler: ETKİLEŞ, FENER,
 KOŞ (basılı tut), ÇÖMEL, EŞYA (sıradaki eşya), KULLAN, II (duraklat).
 

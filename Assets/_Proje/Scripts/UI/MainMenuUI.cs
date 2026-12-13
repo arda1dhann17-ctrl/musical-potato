@@ -46,7 +46,7 @@ public class MainMenuUI : MonoBehaviour
         titleStyle.normal.textColor = c;
         GUI.Label(new Rect(left + 8 * s, 235 * s, w, 40 * s), GameFlow.Instance.gameSubtitle, UI.Subtitle);
 
-        if (!GameSettings.PlatformChosen) page = Page.Platform;
+        if (GameSettings.PhoneSupport && !GameSettings.PlatformChosen) page = Page.Platform;
 
         switch (page)
         {
@@ -71,9 +71,12 @@ public class MainMenuUI : MonoBehaviour
         if (UI.Btn(new Rect(left, y, bw, bh), "KAYITLAR")) { saves = SaveSystem.ListAll(); page = Page.Saves; scroll = Vector2.zero; }
         y += bh + gap;
         if (UI.Btn(new Rect(left, y, bw, bh), "AYARLAR")) page = Page.Settings;
-        y += bh + gap;
-        if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), GameSettings.TouchMode ? "Kontrol: TELEFON" : "Kontrol: BİLGİSAYAR", UI.ButtonSmall))
-            GameSettings.PlatformChosen = false;
+        if (GameSettings.PhoneSupport)
+        {
+            y += bh + gap;
+            if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), GameSettings.TouchMode ? "Kontrol: TELEFON" : "Kontrol: BİLGİSAYAR", UI.ButtonSmall))
+                GameSettings.PlatformChosen = false;
+        }
 #if !UNITY_WEBGL || UNITY_EDITOR
         y += bh + gap * 3;
         if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), "ÇIKIŞ", UI.ButtonSmall)) QuitGame();

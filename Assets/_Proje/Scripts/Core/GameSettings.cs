@@ -8,6 +8,12 @@ public static class GameSettings
     const string KeyBrightness = "ayar_parlaklik";
     const string KeyTouch = "ayar_kontrol_telefon";
 
+    /// <summary>
+    /// Telefon desteği şimdilik KAPALI (sonra açılacak). true yapınca oyunun başında
+    /// BİLGİSAYAR / TELEFON seçimi ve dokunmatik kontroller geri gelir.
+    /// </summary>
+    public static readonly bool PhoneSupport = false;
+
     /// <summary>Bu oturumda oyuncu "Bilgisayar / Telefon" seçimini yaptı mı?</summary>
     public static bool PlatformChosen;
 
@@ -17,7 +23,7 @@ public static class GameSettings
     /// <summary>true: telefon (dokunmatik kontroller), false: bilgisayar (klavye + fare).</summary>
     public static bool TouchMode
     {
-        get => PlayerPrefs.GetInt(KeyTouch, Application.isMobilePlatform ? 1 : 0) == 1;
+        get => PhoneSupport && PlayerPrefs.GetInt(KeyTouch, Application.isMobilePlatform ? 1 : 0) == 1;
         set { PlayerPrefs.SetInt(KeyTouch, value ? 1 : 0); PlayerPrefs.Save(); ApplyQuality(); }
     }
 
