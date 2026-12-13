@@ -68,9 +68,9 @@ public class MainMenuUI : MonoBehaviour
         if (UI.Btn(new Rect(left, y, bw, bh), "KAYITLAR")) { saves = SaveSystem.ListAll(); page = Page.Saves; scroll = Vector2.zero; }
         y += bh + gap;
         if (UI.Btn(new Rect(left, y, bw, bh), "AYARLAR")) page = Page.Settings;
-#if !UNITY_WEBGL
+#if !UNITY_WEBGL || UNITY_EDITOR
         y += bh + gap * 3;
-        if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), "ÇIKIŞ", UI.ButtonSmall)) Application.Quit();
+        if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), "ÇIKIŞ", UI.ButtonSmall)) QuitGame();
 #endif
     }
 
@@ -171,5 +171,15 @@ public class MainMenuUI : MonoBehaviour
             if (!SaveSystem.Exists(n)) return n;
         }
         return "Kayıt";
+    }
+
+    /// <summary>Oyundan çıkar. Unity editöründe Application.Quit çalışmadığı için Play modunu durdurur.</summary>
+    static void QuitGame()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 }
