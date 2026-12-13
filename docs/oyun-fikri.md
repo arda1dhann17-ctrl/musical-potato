@@ -19,6 +19,8 @@ dolaşan canavarlar hem korkutur hem de ilerlemeyi zorlaştırır.
 - Arkandan sinsice ve sessizce yaklaşır; ayak sesleri ancak dolaşırken ve kovalarken duyulur.
 - Sadece fener ışığı onu durdurur: ışıkta donar ve karanlığa çekilir. Fenersiz bakarsan üstüne gelir.
 - Kovalarken fener ışığı onu yavaşlatır, uzun tutunca sendeletir.
+- 2 onarımdan sonra ışığa alışır: fener işe yaramaz, tütsü / tuzak / güvenli ışıklı yerler gerekir.
+- Tuzaklar tek kullanımlık.
 - Canın biterse kayıt silinir, oyun en baştan başlar.
 - Yakalarsa jumpscare: yüzü ekrana gelir, çığlık; 1 can gider.
 

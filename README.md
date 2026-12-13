@@ -48,7 +48,10 @@ KOŞ (basılı tut), ÇÖMEL, EŞYA (sıradaki eşya), KULLAN, II (duraklat).
 - **Canavarlar:** karanlıkta dolaşır, koşarsan seni duyar, arkandan sinsice
   yaklaşır (sinsice gelirken ayak sesi çıkarmaz). Sadece fener ışığı onu
   durdurur: ışığı üstüne tutunca donar ve karanlığa çekilir, fenersiz bakarsan
-  üstüne gelir. Kovalarken fenerini uzun süre tutarsan sendeler. Yakalarsa:
+  üstüne gelir. Kovalarken fenerini uzun süre tutarsan sendeler. **2 onarımdan
+  sonra ışığa alışırlar:** fener artık onları durdurmaz; tütsü, tuzak ve ışıklı
+  güvenli yerler gerekir. Tuzaklar tek kullanımlık: kurulunca geri alınamaz,
+  canavarı yaralayıp kaçırır ve kırılır. Yakalarsa:
   jumpscare, 1 can ve erzaklarının bir kısmı gider. Her 3 onarımda bir yeni
   canavar gelir.
 - **Ölüm:** canın biterse kayıt silinir ve oyun hikâyeden, en baştan başlar.

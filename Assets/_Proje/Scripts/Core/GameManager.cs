@@ -21,7 +21,7 @@ public class GameManager : MonoBehaviour
     /// <summary>
     /// TEST: true iken oyun 99999 akçeyle başlar (kayıt yüklenince de). itch.io'ya yüklemeden önce false yap!
     /// </summary>
-    public static readonly bool TestMoney = true;
+    public static readonly bool TestMoney = false;
     const int TestMoneyAmount = 99999;
 
     [Header("Başlangıç")]
@@ -39,6 +39,11 @@ public class GameManager : MonoBehaviour
     [Tooltip("Bu kadar onarımdan sonra yeni bir canavar gelir.")]
     public int[] extraMonsterAt = { 3, 6 };
     public float monsterSpeedUpPerUpgrade = 0.12f;
+    [Tooltip("Bu kadar onarımdan sonra canavarlar fener ışığından korkmaz olur.")]
+    public int lightResistAfter = 2;
+
+    /// <summary>Canavarlar artık fenerden etkilenmiyor mu? (yeterince onarım yapıldı)</summary>
+    public bool MonstersLightResistant => CompletedUpgrades >= lightResistAfter;
 
     [Header("Bağlantılar")]
     public PropMaterials materials = new PropMaterials();
@@ -176,7 +181,10 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        GameHUD.Show($"{station.displayName} onarıldı! +{station.coinReward} akçe. Karanlıkta bir şey öfkeyle uludu...", 5f);
+        if (CompletedUpgrades == lightResistAfter)
+            GameHUD.Show($"{station.displayName} onarıldı! +{station.coinReward} akçe.\nCanavarlar ışığa alıştı: fener onları artık durdurmuyor! Tütsü, tuzak ve ışıklı güvenli yerler işe yarar.", 8f);
+        else
+            GameHUD.Show($"{station.displayName} onarıldı! +{station.coinReward} akçe. Karanlıkta bir şey öfkeyle uludu...", 5f);
         AudioManager.PlayAt("hirlama", FarPointFromPlayer(40f), 0.9f, 120f, 0.7f);
         SpawnExtraMonsters();
         GameFlow.Instance.SaveNow();

@@ -3,8 +3,10 @@ using UnityEngine;
 
 /// <summary>
 /// Köyün canavarı. Karanlıkta dolaşır, sesleri duyar, arkandan sinsice yaklaşır.
-/// Sadece FENER ışığı onu durdurur: ışığı üstüne tutunca donar ve karanlığa çekilir,
+/// Başta sadece FENER ışığı onu durdurur: ışığı üstüne tutunca donar ve karanlığa çekilir,
 /// kovalarken uzun süre tutarsan sendeler. Fenersiz bakmak onu durdurmaz, aksine yaklaşır.
+/// Birkaç onarımdan sonra (GameManager.lightResistAfter) ışığa alışır: fener artık onu durdurmaz;
+/// tütsü, tuzak ve ışıklı güvenli yerler gerekir.
 /// Sinsice yaklaşırken ayak sesi çıkarmaz. Işıklı güvenli bölgelere giremez.
 /// </summary>
 public class Monster : MonoBehaviour
@@ -84,7 +86,9 @@ public class Monster : MonoBehaviour
         Vector3 toPlayer = Flat(player.transform.position - transform.position);
         float dist = toPlayer.magnitude;
 
+        bool resistant = GameManager.Instance != null && GameManager.Instance.MonstersLightResistant;
         bool lit = hunting && player.IsLighting(Chest);
+        bool scaredByLight = lit && !resistant;
         bool canSee = hunting && dist < (player.FlashlightOn ? sightRangeLit : sightRangeDark) && HasLineOfSight();
         bool watched = hunting && dist < 32f && player.IsLookingAt(Chest) && HasLineOfSight();
 
@@ -105,7 +109,7 @@ public class Monster : MonoBehaviour
                 if (!hunting) break;
                 if (cooldown <= 0f && dist < player.NoiseRadius) { Investigate(player.transform.position); }
                 if (cooldown <= 0f && canSee && dist < chaseStartDistance) StartChase();
-                else if (cooldown <= 0f && canSee && !lit && dist < 30f) SetState(State.Stalk);
+                else if (cooldown <= 0f && canSee && !scaredByLight && dist < 30f) SetState(State.Stalk);
                 break;
 
             case State.Stalk:
@@ -114,12 +118,13 @@ public class Monster : MonoBehaviour
                 target = watched ? player.transform.position : player.transform.position - player.transform.forward * 5f;
                 if (!hunting || dist > 40f) { SetState(State.Roam); PickRoamTarget(); }
                 else if (dist < chaseStartDistance) StartChase();
-                else if (lit) { litTimer = 0f; darkTimer = 0f; SetState(State.Watch); }
+                else if (scaredByLight) { litTimer = 0f; darkTimer = 0f; SetState(State.Watch); }
+                else if (lit && dist < 18f) StartChase(); // ışığa alışmış: fener onu kızdırır
                 break;
 
             case State.Watch:
                 speed = 0f; // Fener ışığında donar
-                if (lit) { litTimer += dt; darkTimer = 0f; } else darkTimer += dt;
+                if (scaredByLight) { litTimer += dt; darkTimer = 0f; } else darkTimer += dt;
                 if (dist < 6f) StartChase();
                 else if (litTimer > 1.3f) RetreatFar();               // ışıkta yeterince kaldı: kaçar
                 else if (darkTimer > 0.6f)                            // ışık çekildi: kaldığı yerden devam
@@ -130,8 +135,8 @@ public class Monster : MonoBehaviour
 
             case State.Chase:
                 target = player.transform.position;
-                speed = lit ? chaseSpeed * 0.35f : chaseSpeed;
-                if (lit) exposure += dt * (GameManager.Instance.StrongFlashlight ? 1.5f : 1f);
+                speed = scaredByLight ? chaseSpeed * 0.35f : lit ? chaseSpeed * 0.9f : chaseSpeed;
+                if (scaredByLight) exposure += dt * (GameManager.Instance.StrongFlashlight ? 1.5f : 1f);
                 else exposure = Mathf.Max(0f, exposure - dt * 0.5f);
 
                 if (!hunting) { SetState(State.Roam); break; }
@@ -152,7 +157,7 @@ public class Monster : MonoBehaviour
             case State.Retreat:
                 speed = retreatSpeed;
                 target = transform.position - toPlayer.normalized * 10f;
-                if (stateTimer > 3f && (!hunting || !lit))
+                if (stateTimer > 3f && (!hunting || !scaredByLight))
                 {
                     TeleportFar();
                     SetState(State.Roam);

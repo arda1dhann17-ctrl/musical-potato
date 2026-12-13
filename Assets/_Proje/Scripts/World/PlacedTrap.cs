@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Oyuncunun yere kurduğu tuzak veya alarm ipi.</summary>
-public class PlacedTrap : MonoBehaviour, IInteractable
+/// <summary>
+/// Oyuncunun yere kurduğu tuzak veya alarm ipi. TEK KULLANIMLIK: kurulunca geri toplanamaz,
+/// bir kez çalışınca kırılıp yok olur.
+/// </summary>
+public class PlacedTrap : MonoBehaviour
 {
     public static readonly List<PlacedTrap> All = new List<PlacedTrap>();
 
@@ -17,15 +20,6 @@ public class PlacedTrap : MonoBehaviour, IInteractable
     void OnEnable() => All.Add(this);
     void OnDisable() => All.Remove(this);
 
-    public string Prompt => sprung ? "" : $"[E] {ItemDB.Get(type).name} topla";
-
-    public void Interact(PlayerController player)
-    {
-        if (sprung) return;
-        GameManager.Instance.AddItem(type, 1);
-        Destroy(gameObject);
-    }
-
     /// <summary>Canavar üstünden geçtiğinde çağrılır.</summary>
     public void Trigger(Monster monster)
     {
@@ -33,12 +27,13 @@ public class PlacedTrap : MonoBehaviour, IInteractable
         sprung = true;
         if (type == ItemType.Tuzak)
         {
+            // Canavar yaralanır, bir süre kıvranır, sonra kaçıp gider. Tuzak kırılır.
             AudioManager.PlayAt("kapan", transform.position, 1f, 35f);
-            monster.Stun(8f, true);
+            monster.Stun(6f, true);
             if (jawA) jawA.localRotation = Quaternion.Euler(0, 0, -80);
             if (jawB) jawB.localRotation = Quaternion.Euler(0, 0, 80);
-            GameHUD.Show("Bir tuzak kapandı! Canavar " + GameHUD.Direction(transform.position) + " tarafta sıkıştı.", 4f);
-            Destroy(gameObject, 9f);
+            GameHUD.Show("Bir tuzak kapandı! Canavar " + GameHUD.Direction(transform.position) + " tarafta yaralandı. Tuzak kırıldı.", 4f);
+            Destroy(gameObject, 6.5f);
         }
         else
         {
