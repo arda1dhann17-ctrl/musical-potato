@@ -97,10 +97,12 @@ public class GameHUD : MonoBehaviour
         // Kontroller
         if (Time.unscaledTime < hintUntil)
         {
-            var r = new Rect(w - 520 * s, h - 330 * s, 500 * s, 230 * s);
+            bool touch = GameSettings.TouchMode;
+            var r = touch ? new Rect(30 * s, 300 * s, 520 * s, 230 * s) : new Rect(w - 520 * s, h - 330 * s, 500 * s, 230 * s);
             UI.Panel(r);
-            GUI.Label(new Rect(r.x + 20 * s, r.y + 12 * s, r.width - 40 * s, r.height - 20 * s),
-                "<b>KONTROLLER</b>\nWASD yürü · Shift koş · C çömel\nE etkileşim · F fener\n1-9 / tekerlek eşya seç · Q kullan\nEsc duraklat", UI.LabelSmall);
+            GUI.Label(new Rect(r.x + 20 * s, r.y + 12 * s, r.width - 40 * s, r.height - 20 * s), touch
+                ? "<b>KONTROLLER</b>\nSol alt: parmakla yürü\nSağda kaydır: etrafa bak\nETKİLEŞ: al / onar · FENER\nEŞYA: seç · KULLAN · II: duraklat"
+                : "<b>KONTROLLER</b>\nWASD yürü · Shift koş · C çömel\nE etkileşim · F fener\n1-9 / tekerlek eşya seç · Q kullan\nEsc duraklat", UI.LabelSmall);
         }
     }
 

@@ -13,7 +13,7 @@ public static class InputBridge
     static Keyboard K => Keyboard.current;
     static Mouse M => Mouse.current;
 
-    public static Vector2 Move()
+    static Vector2 KMove()
     {
         if (K == null) return Vector2.zero;
         float x = (K.dKey.isPressed ? 1 : 0) - (K.aKey.isPressed ? 1 : 0);
@@ -22,14 +22,14 @@ public static class InputBridge
     }
 
     /// <summary>Fare hareketi, piksel cinsinden.</summary>
-    public static Vector2 Look() => M != null ? M.delta.ReadValue() : Vector2.zero;
-    public static float Scroll() => M != null ? Mathf.Sign(M.scroll.ReadValue().y) * (Mathf.Abs(M.scroll.ReadValue().y) > 0.01f ? 1 : 0) : 0f;
-    public static bool Run() => K != null && K.leftShiftKey.isPressed;
-    public static bool Crouch() => K != null && (K.cKey.isPressed || K.leftCtrlKey.isPressed);
-    public static bool InteractPressed() => K != null && K.eKey.wasPressedThisFrame;
-    public static bool FlashlightPressed() => K != null && K.fKey.wasPressedThisFrame;
-    public static bool UsePressed() => K != null && K.qKey.wasPressedThisFrame;
-    public static bool PausePressed() => K != null && (K.escapeKey.wasPressedThisFrame || K.pKey.wasPressedThisFrame);
+    static Vector2 KLook() => M != null ? M.delta.ReadValue() : Vector2.zero;
+    static float KScroll() => M != null ? Mathf.Sign(M.scroll.ReadValue().y) * (Mathf.Abs(M.scroll.ReadValue().y) > 0.01f ? 1 : 0) : 0f;
+    static bool KRun() => K != null && K.leftShiftKey.isPressed;
+    static bool KCrouch() => K != null && (K.cKey.isPressed || K.leftCtrlKey.isPressed);
+    static bool KInteractPressed() => K != null && K.eKey.wasPressedThisFrame;
+    static bool KFlashlightPressed() => K != null && K.fKey.wasPressedThisFrame;
+    static bool KUsePressed() => K != null && K.qKey.wasPressedThisFrame;
+    static bool KPausePressed() => K != null && (K.escapeKey.wasPressedThisFrame || K.pKey.wasPressedThisFrame);
     public static bool ContinuePressed() => (K != null && (K.spaceKey.wasPressedThisFrame || K.enterKey.wasPressedThisFrame)) || (M != null && M.leftButton.wasPressedThisFrame);
     public static bool SkipPressed() => K != null && K.escapeKey.wasPressedThisFrame;
     public static bool ClickPressed() => M != null && M.leftButton.wasPressedThisFrame;
@@ -43,7 +43,7 @@ public static class InputBridge
         return -1;
     }
 #else
-    public static Vector2 Move()
+    static Vector2 KMove()
     {
         float x = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
         float y = (Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0);
@@ -51,14 +51,14 @@ public static class InputBridge
     }
 
     /// <summary>Fare hareketi, yaklaşık piksel cinsinden.</summary>
-    public static Vector2 Look() => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
-    public static float Scroll() { float s = Input.mouseScrollDelta.y; return Mathf.Abs(s) > 0.01f ? Mathf.Sign(s) : 0f; }
-    public static bool Run() => Input.GetKey(KeyCode.LeftShift);
-    public static bool Crouch() => Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl);
-    public static bool InteractPressed() => Input.GetKeyDown(KeyCode.E);
-    public static bool FlashlightPressed() => Input.GetKeyDown(KeyCode.F);
-    public static bool UsePressed() => Input.GetKeyDown(KeyCode.Q);
-    public static bool PausePressed() => Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P);
+    static Vector2 KLook() => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
+    static float KScroll() { float s = Input.mouseScrollDelta.y; return Mathf.Abs(s) > 0.01f ? Mathf.Sign(s) : 0f; }
+    static bool KRun() => Input.GetKey(KeyCode.LeftShift);
+    static bool KCrouch() => Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl);
+    static bool KInteractPressed() => Input.GetKeyDown(KeyCode.E);
+    static bool KFlashlightPressed() => Input.GetKeyDown(KeyCode.F);
+    static bool KUsePressed() => Input.GetKeyDown(KeyCode.Q);
+    static bool KPausePressed() => Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P);
     public static bool ContinuePressed() => Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0);
     public static bool SkipPressed() => Input.GetKeyDown(KeyCode.Escape);
     public static bool ClickPressed() => Input.GetMouseButtonDown(0);
@@ -70,4 +70,22 @@ public static class InputBridge
         return -1;
     }
 #endif
+
+    // ---------- Klavye/fare + dokunmatik kontroller birlikte ----------
+
+    public static Vector2 Move()
+    {
+        var k = KMove();
+        return k.sqrMagnitude > 0.01f ? k : TouchControls.MoveVec;
+    }
+    /// <summary>Bakış hareketi (fare veya parmak kaydırma), yaklaşık piksel cinsinden.</summary>
+    // Telefon modunda fare hareketi yok sayılır (tarayıcının dokunuştan ürettiği sahte fare olayları bakışı zıplatmasın).
+    public static Vector2 Look() => (GameSettings.TouchMode ? Vector2.zero : KLook()) + TouchControls.LookDelta;
+    public static float Scroll() => TouchControls.NextPressed ? -1f : KScroll();
+    public static bool Run() => KRun() || TouchControls.RunHeld;
+    public static bool Crouch() => KCrouch() || TouchControls.CrouchOn;
+    public static bool InteractPressed() => KInteractPressed() || TouchControls.InteractPressed;
+    public static bool FlashlightPressed() => KFlashlightPressed() || TouchControls.FlashlightPressed;
+    public static bool UsePressed() => KUsePressed() || TouchControls.UsePressed;
+    public static bool PausePressed() => KPausePressed() || TouchControls.PausePressed;
 }

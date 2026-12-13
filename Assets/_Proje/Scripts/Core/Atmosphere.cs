@@ -21,9 +21,8 @@ public class Atmosphere : MonoBehaviour
     void Awake()
     {
         Instance = this;
-        // Fenerler ve lambalar için daha fazla gerçek zamanlı ışık
-        QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, 6);
-        QualitySettings.shadowDistance = 45f;
+        // Fenerler ve lambalar için gerçek zamanlı ışık (telefonda daha az)
+        GameSettings.ApplyQuality();
     }
 
     void Start()

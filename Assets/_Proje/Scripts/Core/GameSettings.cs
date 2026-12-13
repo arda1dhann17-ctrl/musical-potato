@@ -6,6 +6,36 @@ public static class GameSettings
     const string KeyVolume = "ayar_ses";
     const string KeySensitivity = "ayar_hassasiyet";
     const string KeyBrightness = "ayar_parlaklik";
+    const string KeyTouch = "ayar_kontrol_telefon";
+
+    /// <summary>Bu oturumda oyuncu "Bilgisayar / Telefon" seçimini yaptı mı?</summary>
+    public static bool PlatformChosen;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => PlatformChosen = false;
+
+    /// <summary>true: telefon (dokunmatik kontroller), false: bilgisayar (klavye + fare).</summary>
+    public static bool TouchMode
+    {
+        get => PlayerPrefs.GetInt(KeyTouch, Application.isMobilePlatform ? 1 : 0) == 1;
+        set { PlayerPrefs.SetInt(KeyTouch, value ? 1 : 0); PlayerPrefs.Save(); ApplyQuality(); }
+    }
+
+    /// <summary>Telefonda daha az gerçek zamanlı ışık ve gölge (akıcı oynansın diye).</summary>
+    public static void ApplyQuality()
+    {
+        if (TouchMode)
+        {
+            QualitySettings.pixelLightCount = 3;
+            QualitySettings.shadowDistance = 16f;
+            QualitySettings.lodBias = 0.6f;
+        }
+        else
+        {
+            QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, 6);
+            QualitySettings.shadowDistance = 45f;
+        }
+    }
 
     /// <summary>0..1</summary>
     public static float Volume

@@ -29,6 +29,10 @@ korkutup ilerlemeni zorlaştırıyor. Ayrıntılar: [docs/oyun-fikri.md](docs/oy
 | Q | Seçili eşyayı kullan (tuzak kur, pil tak, tütsü yak...) |
 | Esc / P | Duraklat |
 
+**Telefonda** (oyun açılınca "TELEFON" seç, telefonu yan çevir): sol altta parmağını
+sürükleyerek yürü, ekranın sağında kaydırarak bak. Düğmeler: ETKİLEŞ, FENER,
+KOŞ (basılı tut), ÇÖMEL, EŞYA (sıradaki eşya), KULLAN, II (duraklat).
+
 ## Oyun
 - **Ana menü:** BAŞLA (kayda isim verilir), KAYITLAR (yükle / sil), AYARLAR
   (ses, fare hassasiyeti, parlaklık). Oyun her dakika ve her onarımda

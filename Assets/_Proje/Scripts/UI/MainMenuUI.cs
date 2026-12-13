@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>Ana menü: BAŞLA, KAYITLAR, AYARLAR.</summary>
 public class MainMenuUI : MonoBehaviour
 {
-    enum Page { Main, NewGame, Saves, Settings, ConfirmDelete }
+    enum Page { Main, NewGame, Saves, Settings, ConfirmDelete, Platform }
 
     Page page = Page.Main;
     string newName = "";
@@ -46,8 +46,11 @@ public class MainMenuUI : MonoBehaviour
         titleStyle.normal.textColor = c;
         GUI.Label(new Rect(left + 8 * s, 235 * s, w, 40 * s), GameFlow.Instance.gameSubtitle, UI.Subtitle);
 
+        if (!GameSettings.PlatformChosen) page = Page.Platform;
+
         switch (page)
         {
+            case Page.Platform: DrawPlatform(left, s, w); break;
             case Page.Main: DrawMain(left, s); break;
             case Page.NewGame: DrawNewGame(left, s); break;
             case Page.Saves: DrawSaves(left, s); break;
@@ -68,10 +71,38 @@ public class MainMenuUI : MonoBehaviour
         if (UI.Btn(new Rect(left, y, bw, bh), "KAYITLAR")) { saves = SaveSystem.ListAll(); page = Page.Saves; scroll = Vector2.zero; }
         y += bh + gap;
         if (UI.Btn(new Rect(left, y, bw, bh), "AYARLAR")) page = Page.Settings;
+        y += bh + gap;
+        if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), GameSettings.TouchMode ? "Kontrol: TELEFON" : "Kontrol: BİLGİSAYAR", UI.ButtonSmall))
+            GameSettings.PlatformChosen = false;
 #if !UNITY_WEBGL || UNITY_EDITOR
         y += bh + gap * 3;
         if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), "ÇIKIŞ", UI.ButtonSmall)) QuitGame();
 #endif
+    }
+
+    /// <summary>Oyunun başında: bilgisayarda mı telefonda mı oynanacak?</summary>
+    void DrawPlatform(float left, float s, float w)
+    {
+        float y = 330 * s;
+        GUI.Label(new Rect(left, y, w - left * 2, 60 * s), "Nerede oynuyorsun?", UI.Header);
+        y += 90 * s;
+        float bw = Mathf.Min(520 * s, (w - left * 2 - 30 * s) / 2f), bh = 170 * s;
+        var big = new GUIStyle(UI.Button) { alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true };
+        bool touch = GameSettings.TouchMode;
+        if (UI.Btn(new Rect(left, y, bw, bh), (touch ? "" : "» ") + "BİLGİSAYAR\n<size=" + (int)(24 * s) + ">klavye + fare</size>", big))
+        {
+            GameSettings.TouchMode = false;
+            GameSettings.PlatformChosen = true;
+            page = Page.Main;
+        }
+        if (UI.Btn(new Rect(left + bw + 30 * s, y, bw, bh), (touch ? "» " : "") + "TELEFON\n<size=" + (int)(24 * s) + ">dokunmatik</size>", big))
+        {
+            GameSettings.TouchMode = true;
+            GameSettings.PlatformChosen = true;
+            page = Page.Main;
+        }
+        GUI.Label(new Rect(left, y + bh + 30 * s, w - left * 2, 80 * s),
+            "Telefonda telefonu yan çevir ve tam ekran oyna. Seçimi ana menüden sonra da değiştirebilirsin.", UI.LabelSmall);
     }
 
     void DrawNewGame(float left, float s)
