@@ -18,6 +18,12 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance { get; private set; }
     public static PropMaterials Materials => Instance != null ? Instance.materials : null;
 
+    /// <summary>
+    /// TEST: true iken oyun 99999 akçeyle başlar (kayıt yüklenince de). itch.io'ya yüklemeden önce false yap!
+    /// </summary>
+    public static readonly bool TestMoney = true;
+    const int TestMoneyAmount = 99999;
+
     [Header("Başlangıç")]
     public int startCoins = 8;
     public int startHealth = 3;
@@ -61,7 +67,7 @@ public class GameManager : MonoBehaviour
     void Awake()
     {
         Instance = this;
-        Coins = startCoins;
+        Coins = TestMoney ? TestMoneyAmount : startCoins;
         Health = startHealth;
     }
 
@@ -273,7 +279,7 @@ public class GameManager : MonoBehaviour
     public void ApplySave(SaveData d)
     {
         Supplies = d.supplies;
-        Coins = d.coins;
+        Coins = TestMoney ? Mathf.Max(d.coins, TestMoneyAmount) : d.coins;
         Health = Mathf.Max(1, d.health);
         Battery = d.battery;
         StrongFlashlight = d.strongFlashlight;
