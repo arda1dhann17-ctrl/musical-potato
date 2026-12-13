@@ -217,7 +217,10 @@ public static class WorldBuilder
                 float n = Mathf.PerlinNoise(Mathf.Cos(u) * 2f + 5f + Mathf.Sin(v), Mathf.Sin(u) * 2f + 5f + Mathf.Cos(v)) * 0.6f
                         + Mathf.PerlinNoise(Mathf.Cos(u) * 6f + 9f, Mathf.Sin(v) * 6f + 9f) * 0.4f;
                 float speck = Random.value < 0.04f ? Random.Range(-0.25f, 0.25f) : 0f;
-                tex.SetPixel(x, y, Color.Lerp(a, b, Mathf.Clamp01(n + speck)));
+                // Alfa = parlaklık (smoothness). Düşük tutulmazsa zemin ayna gibi parlar ve beyaz görünür.
+                var col = Color.Lerp(a, b, Mathf.Clamp01(n + speck));
+                col.a = 0.04f + n * 0.08f;
+                tex.SetPixel(x, y, col);
             }
         tex.Apply(true);
         string texPath = $"{Root}/Generated/Doku_{name}.asset";
@@ -792,6 +795,7 @@ public static class WorldBuilder
     static void BuildLighting(Atmosphere atmo)
     {
         RenderSettings.skybox = null;
+        RenderSettings.reflectionIntensity = 0.15f;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = atmo.ambient;
         RenderSettings.fog = true;

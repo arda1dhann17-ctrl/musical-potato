@@ -34,6 +34,9 @@ public class Atmosphere : MonoBehaviour
     {
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = ambient * (b * b * 1.6f);
+        // Gökyüzü yansıması kapalı: zemin ve eşyalar karanlıkta parlamasın, fener fark edilsin.
+        RenderSettings.skybox = null;
+        RenderSettings.reflectionIntensity = 0.15f;
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = fogColor * b;

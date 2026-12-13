@@ -29,7 +29,7 @@ public class GameFlow : MonoBehaviour
     public bool IsNewGame { get; private set; }
 
     FlowState state = FlowState.MainMenu;
-    float autosaveTimer, menuCamT;
+    float autosaveTimer, menuCamT, relockUntil;
     static string pendingLoad, pendingRestart;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -118,6 +118,8 @@ public class GameFlow : MonoBehaviour
         Time.timeScale = 1f;
         CurrentShop = null;
         SetCursor(true);
+        // Esc tuşu editörde/tarayıcıda fare kilidini kendisi de bırakır; kısa bir süre tekrar kilitlemeyi dene.
+        relockUntil = Time.unscaledTime + 1.2f;
     }
 
     public void OpenShop(ShopCounter counter)
@@ -193,7 +195,7 @@ public class GameFlow : MonoBehaviour
                 if (autosaveTimer <= 0f) { autosaveTimer = autosaveInterval; SaveNow(); }
                 if (InputBridge.PausePressed()) Pause();
                 // Tarayıcıda fare kilidi kaybolursa tıklayınca geri al
-                if (Cursor.lockState != CursorLockMode.Locked && InputBridge.ClickPressed()) SetCursor(true);
+                if (Cursor.lockState != CursorLockMode.Locked && (InputBridge.ClickPressed() || Time.unscaledTime < relockUntil)) SetCursor(true);
                 break;
             case FlowState.Paused:
                 if (InputBridge.PausePressed() && !OverlayUI.InSubmenu) Resume();
