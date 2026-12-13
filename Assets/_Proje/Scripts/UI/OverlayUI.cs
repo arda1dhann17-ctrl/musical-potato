@@ -35,44 +35,45 @@ public class OverlayUI : MonoBehaviour
         float bw = 460 * s, bh = 70 * s, gap = 12 * s;
         float x = (w - bw) / 2f, y = h * 0.28f;
         var head = new GUIStyle(UI.Header) { alignment = TextAnchor.MiddleCenter };
-        GUI.Label(new Rect(0, y - 110 * s, w, 70 * s), "DURAKLATILDI", head);
+        GUI.Label(new Rect(0, y - 110 * s, w, 70 * s), Loc.T("DURAKLATILDI", "PAUSED"), head);
         var center = new GUIStyle(UI.Button) { alignment = TextAnchor.MiddleCenter };
 
-        if (UI.Btn(new Rect(x, y, bw, bh), "DEVAM ET", center)) GameFlow.Instance.Resume();
+        if (UI.Btn(new Rect(x, y, bw, bh), Loc.T("DEVAM ET", "RESUME"), center)) GameFlow.Instance.Resume();
         y += bh + gap;
-        if (UI.Btn(new Rect(x, y, bw, bh), "KAYDET", center)) GameFlow.Instance.SaveNow();
+        if (UI.Btn(new Rect(x, y, bw, bh), Loc.T("KAYDET", "SAVE"), center)) GameFlow.Instance.SaveNow();
         y += bh + gap;
-        if (UI.Btn(new Rect(x, y, bw, bh), "AYARLAR", center)) inSettings = true;
+        if (UI.Btn(new Rect(x, y, bw, bh), Loc.T("AYARLAR", "SETTINGS"), center)) inSettings = true;
         y += bh + gap;
-        if (UI.Btn(new Rect(x, y, bw, bh), "ANA MENÜ", center)) GameFlow.Instance.ReturnToMenu();
+        if (UI.Btn(new Rect(x, y, bw, bh), Loc.T("ANA MENÜ", "MAIN MENU"), center)) GameFlow.Instance.ReturnToMenu();
 
-        GUI.Label(new Rect(0, y + bh + 30 * s, w, 40 * s), $"Kayıt: {GameFlow.Instance.CurrentSave}   ·   Ana menüye dönünce oyun kendiliğinden kaydedilir.",
+        GUI.Label(new Rect(0, y + bh + 30 * s, w, 40 * s), Loc.T($"Kayıt: {GameFlow.Instance.CurrentSave}   ·   Ana menüye dönünce oyun kendiliğinden kaydedilir.", $"Save: {GameFlow.Instance.CurrentSave}   ·   The game saves automatically when you return to the main menu."),
             new GUIStyle(UI.LabelSmall) { alignment = TextAnchor.MiddleCenter });
     }
 
     void DrawGameOver(float s, float w, float h)
     {
         var title = new GUIStyle(UI.Title) { alignment = TextAnchor.MiddleCenter, fontSize = (int)(96 * s) };
-        UI.Shadowed(new Rect(0, h * 0.22f, w, 140 * s), "KARANLIK SENİ ALDI", title, 4f);
-        GUI.Label(new Rect(0, h * 0.22f + 140 * s, w, 50 * s), "Köy bu gece de sessizliğe gömüldü. Her şey en baştan başlayacak.", new GUIStyle(UI.Subtitle) { alignment = TextAnchor.MiddleCenter });
+        UI.Shadowed(new Rect(0, h * 0.22f, w, 140 * s), Loc.T("KARANLIK SENİ ALDI", "THE DARKNESS TOOK YOU"), title, 4f);
+        GUI.Label(new Rect(0, h * 0.22f + 140 * s, w, 50 * s), Loc.T("Köy bu gece de sessizliğe gömüldü. Her şey en baştan başlayacak.", "The village sank into silence once more. Everything starts over."), new GUIStyle(UI.Subtitle) { alignment = TextAnchor.MiddleCenter });
 
         float bw = 520 * s, bh = 70 * s, x = (w - bw) / 2f, y = h * 0.55f;
         var center = new GUIStyle(UI.Button) { alignment = TextAnchor.MiddleCenter };
-        if (UI.Btn(new Rect(x, y, bw, bh), "BAŞTAN BAŞLA", center)) GameFlow.Instance.RestartFromBeginning();
-        if (UI.Btn(new Rect(x, y + bh + 12 * s, bw, bh), "ANA MENÜ", center)) GameFlow.Instance.ReturnToMenu();
+        if (UI.Btn(new Rect(x, y, bw, bh), Loc.T("BAŞTAN BAŞLA", "START OVER"), center)) GameFlow.Instance.RestartFromBeginning();
+        if (UI.Btn(new Rect(x, y + bh + 12 * s, bw, bh), Loc.T("ANA MENÜ", "MAIN MENU"), center)) GameFlow.Instance.ReturnToMenu();
     }
 
     void DrawVictory(float s, float w, float h)
     {
         var title = new GUIStyle(UI.Title) { alignment = TextAnchor.MiddleCenter, fontSize = (int)(90 * s) };
         title.normal.textColor = new Color(0.95f, 0.75f, 0.4f);
-        UI.Shadowed(new Rect(0, h * 0.2f, w, 140 * s), "ŞAFAK SÖKTÜ", title, 4f);
+        UI.Shadowed(new Rect(0, h * 0.2f, w, 140 * s), Loc.T("ŞAFAK SÖKTÜ", "DAWN BREAKS"), title, 4f);
         int mins = Mathf.FloorToInt(GameFlow.Instance.PlayTime / 60f);
         GUI.Label(new Rect(w * 0.2f, h * 0.2f + 150 * s, w * 0.6f, 160 * s),
-            $"Karaçam'ın bütün ışıkları yandı. Çanın sesi vadide yankılandı ve karanlıktaki şeyler ormana çekildi.\n\nSüre: {mins} dakika\n\n<i>Bu bir prototip: hikâyenin devamı ve yorumların için teşekkürler!</i>",
+            Loc.T($"Karaçam'ın bütün ışıkları yandı. Çanın sesi vadide yankılandı ve karanlıktaki şeyler ormana çekildi.\n\nSüre: {mins} dakika\n\n<i>Bu bir prototip: hikâyenin devamı ve yorumların için teşekkürler!</i>",
+                  $"Every light in Karaçam is burning. The bell echoed through the valley and the things in the dark withdrew into the forest.\n\nTime: {mins} minutes\n\n<i>This is a prototype: thank you for playing and for your feedback!</i>"),
             UI.LabelCenter);
         float bw = 460 * s, bh = 70 * s;
         var center = new GUIStyle(UI.Button) { alignment = TextAnchor.MiddleCenter };
-        if (UI.Btn(new Rect((w - bw) / 2f, h * 0.68f, bw, bh), "ANA MENÜ", center)) GameFlow.Instance.ReturnToMenu();
+        if (UI.Btn(new Rect((w - bw) / 2f, h * 0.68f, bw, bh), Loc.T("ANA MENÜ", "MAIN MENU"), center)) GameFlow.Instance.ReturnToMenu();
     }
 }

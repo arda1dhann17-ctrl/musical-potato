@@ -7,6 +7,23 @@ public static class GameSettings
     const string KeySensitivity = "ayar_hassasiyet";
     const string KeyBrightness = "ayar_parlaklik";
     const string KeyTouch = "ayar_kontrol_telefon";
+    const string KeyLanguage = "ayar_dil";
+
+    /// <summary>Dil değişince haber verir (tabelalar vb. güncellensin diye).</summary>
+    public static event System.Action LanguageChanged;
+
+    /// <summary>0 = Türkçe, 1 = English. İlk açılışta bilgisayarın diline göre seçilir.</summary>
+    public static int Language
+    {
+        get => PlayerPrefs.GetInt(KeyLanguage, Application.systemLanguage == SystemLanguage.Turkish ? 0 : 1);
+        set
+        {
+            if (value == Language) return;
+            PlayerPrefs.SetInt(KeyLanguage, value);
+            PlayerPrefs.Save();
+            LanguageChanged?.Invoke();
+        }
+    }
 
     /// <summary>
     /// Telefon desteği şimdilik KAPALI (sonra açılacak). true yapınca oyunun başında
@@ -18,7 +35,7 @@ public static class GameSettings
     public static bool PlatformChosen;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() => PlatformChosen = false;
+    static void ResetStatics() { PlatformChosen = false; LanguageChanged = null; }
 
     /// <summary>true: telefon (dokunmatik kontroller), false: bilgisayar (klavye + fare).</summary>
     public static bool TouchMode

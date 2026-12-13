@@ -20,15 +20,18 @@ public enum ItemType
 public class ItemInfo
 {
     public ItemType type;
-    public string name;
-    public string description;
+    public string nameTr, nameEn;
+    public string descriptionTr, descriptionEn;
+    public string iconTr, iconEn;
+    public string name => Loc.T(nameTr, nameEn ?? nameTr);
+    public string description => Loc.T(descriptionTr, descriptionEn ?? descriptionTr);
     public int price;
     public int packSize = 1;       // Bir satın alımda kaç adet gelir
     public bool usable;            // Q ile kullanılabilir mi
     public bool permanent;         // Envantere girmez, kalıcı yükseltme
     public bool tool;              // Kullanınca tükenmez
     public Color color;            // Arayüzdeki simge rengi
-    public string icon;            // Arayüzde gösterilen kısa simge
+    public string icon => Loc.T(iconTr, iconEn ?? iconTr); // Arayüzde gösterilen kısa simge
 }
 
 public static class ItemDB
@@ -44,7 +47,7 @@ public static class ItemDB
 
     static ItemDB()
     {
-        Add(ItemType.Tuzak, "TUZAK", "Demir ayı kapanı. Yere kur (Q); üstüne basan canavar 8 saniye kımıldayamaz.",
+        Add(ItemType.Tuzak, "TUZAK", "Demir ayı kapanı. Yere kur (Q); üstüne basan canavarı yaralayıp kaçırır. Tek kullanımlık.",
             25, usable: true, color: new Color(0.55f, 0.55f, 0.6f), icon: "TZ");
         Add(ItemType.TuzakIp, "TUZAK İP", "Çanlı alarm ipi. Yola ger (Q); canavar geçerse zil çalar ve yönünü öğrenirsin.",
             12, usable: true, color: new Color(0.75f, 0.6f, 0.35f), icon: "İP");
@@ -64,6 +67,26 @@ public static class ItemDB
             18, usable: true, color: new Color(0.7f, 0.6f, 0.9f), icon: "TÜ");
         Add(ItemType.IlkYardim, "İLK YARDIM", "Kullan (Q): 1 can kazanırsın.",
             22, usable: true, color: new Color(0.95f, 0.95f, 0.95f), icon: "İY");
+
+        // English
+        En(ItemType.Tuzak, "TRAP", "TP", "Iron bear trap. Place it on the ground (Q); it wounds the monster that steps on it and drives it away. Single use.");
+        En(ItemType.TuzakIp, "TRIP WIRE", "TW", "Alarm rope with bells. Stretch it across a path (Q); if the monster crosses it, the bell rings and you learn where it is.");
+        En(ItemType.ElFeneri, "FLASHLIGHT", "FL", "A stronger flashlight that lights farther and wider. Its battery also lasts longer.");
+        En(ItemType.Pil, "BATTERY", "BT", "Fully recharges your flashlight (Q).");
+        En(ItemType.TamirCantasi, "REPAIR KIT", "RK", "Used up in mechanical repairs such as lamp posts and the windmill.");
+        En(ItemType.Civi, "NAILS", "NL", "Used up in wooden repairs. Pack of 5.");
+        En(ItemType.Cekic, "HAMMER", "HM", "Needed for wooden repairs. Never wears out.");
+        En(ItemType.Halat, "ROPE", "RP", "Used up repairing the well and the chapel bell.");
+        En(ItemType.Tutsu, "INCENSE", "IN", "Burn it (Q): nearby monsters flee from the smoke.");
+        En(ItemType.IlkYardim, "FIRST AID", "FA", "Use it (Q): restore 1 heart.");
+    }
+
+    static void En(ItemType type, string name, string icon, string desc)
+    {
+        var i = items[type];
+        i.nameEn = name;
+        i.iconEn = icon;
+        i.descriptionEn = desc;
     }
 
     static void Add(ItemType type, string name, string desc, int price, int packSize = 1, bool usable = false,
@@ -71,8 +94,8 @@ public static class ItemDB
     {
         items[type] = new ItemInfo
         {
-            type = type, name = name, description = desc, price = price, packSize = packSize,
-            usable = usable, permanent = permanent, tool = tool, color = color, icon = icon,
+            type = type, nameTr = name, descriptionTr = desc, price = price, packSize = packSize,
+            usable = usable, permanent = permanent, tool = tool, color = color, iconTr = icon,
         };
     }
 

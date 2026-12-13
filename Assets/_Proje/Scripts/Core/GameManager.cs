@@ -182,9 +182,10 @@ public class GameManager : MonoBehaviour
         }
 
         if (CompletedUpgrades == lightResistAfter)
-            GameHUD.Show($"{station.displayName} onarıldı! +{station.coinReward} akçe.\nCanavarlar ışığa alıştı: fener onları artık durdurmuyor! Tütsü, tuzak ve ışıklı güvenli yerler işe yarar.", 8f);
+            GameHUD.Show(Loc.T($"{station.DisplayName} onarıldı! +{station.coinReward} akçe.\nCanavarlar ışığa alıştı: fener onları artık durdurmuyor! Tütsü, tuzak ve ışıklı güvenli yerler işe yarar.",
+                               $"{station.DisplayName} repaired! +{station.coinReward} coins.\nThe monsters got used to the light: your flashlight no longer stops them! Use incense, traps and lit safe places."), 8f);
         else
-            GameHUD.Show($"{station.displayName} onarıldı! +{station.coinReward} akçe. Karanlıkta bir şey öfkeyle uludu...", 5f);
+            GameHUD.Show(Loc.T($"{station.DisplayName} onarıldı! +{station.coinReward} akçe. Karanlıkta bir şey öfkeyle uludu...", $"{station.DisplayName} repaired! +{station.coinReward} coins. Something howled with rage in the dark..."), 5f);
         AudioManager.PlayAt("hirlama", FarPointFromPlayer(40f), 0.9f, 120f, 0.7f);
         SpawnExtraMonsters();
         GameFlow.Instance.SaveNow();
@@ -249,8 +250,8 @@ public class GameManager : MonoBehaviour
 
         if (respawnPoint) player.Teleport(respawnPoint.position, respawnPoint.eulerAngles.y);
         GameHUD.Show(lost > 0
-            ? $"Köy meydanında uyandın. {lost} erzak karanlıkta kaldı. Kalan can: {Health}"
-            : $"Köy meydanında uyandın. Kalan can: {Health}", 5f);
+            ? Loc.T($"Köy meydanında uyandın. {lost} erzak karanlıkta kaldı. Kalan can: {Health}", $"You woke up in the village square. {lost} supplies were lost in the dark. Hearts left: {Health}")
+            : Loc.T($"Köy meydanında uyandın. Kalan can: {Health}", $"You woke up in the village square. Hearts left: {Health}"), 5f);
         foreach (var m in Monster.All) m.RetreatFar();
     }
 

@@ -21,6 +21,16 @@ public class UpgradeStation : MonoBehaviour, IInteractable
     [Tooltip("Kayıt için benzersiz ad.")]
     public string id;
     public string displayName = "Ev";
+
+    static readonly System.Collections.Generic.Dictionary<string, string> EnglishNames = new System.Collections.Generic.Dictionary<string, string>
+    {
+        { "kuyu", "Well" }, { "fener_meydan", "Square lamp" }, { "fener_guney", "South road lamp" },
+        { "fener_sapel", "Chapel road lamp" }, { "ev_dogu", "Ruined house (east)" }, { "ev_bati", "Ruined house (west)" },
+        { "degirmen", "Windmill" }, { "sapel", "Chapel bell" },
+    };
+
+    /// <summary>Seçili dile göre adı.</summary>
+    public string DisplayName => Loc.En && id != null && EnglishNames.TryGetValue(id, out var en) ? en : displayName;
     public int requiredSupplies = 5;
     [Tooltip("Harcanan eşyalar (çivi, halat, tamir çantası...).")]
     public List<ItemRequirement> requiredItems = new List<ItemRequirement>();
@@ -51,10 +61,10 @@ public class UpgradeStation : MonoBehaviour, IInteractable
     {
         get
         {
-            if (Done) return $"{displayName}  (onarıldı)";
-            var sb = new StringBuilder($"[E] {displayName} onar   Erzak {Deposited}/{requiredSupplies}");
+            if (Done) return $"{DisplayName}  {Loc.T("(onarıldı)", "(repaired)")}";
+            var sb = new StringBuilder(Loc.T($"[E] {DisplayName} onar   Erzak {Deposited}/{requiredSupplies}", $"[E] Repair {DisplayName}   Supplies {Deposited}/{requiredSupplies}"));
             foreach (var r in requiredItems) sb.Append($"   {ItemDB.Get(r.item).name} {Given(r.item)}/{r.count}");
-            foreach (var t in requiredTools) sb.Append($"   {ItemDB.Get(t).name} {(GameManager.Instance.HasItem(t) ? "var" : "gerekli")}");
+            foreach (var t in requiredTools) sb.Append($"   {ItemDB.Get(t).name} {(GameManager.Instance.HasItem(t) ? Loc.T("var", "ok") : Loc.T("gerekli", "needed"))}");
             return sb.ToString();
         }
     }
@@ -63,7 +73,7 @@ public class UpgradeStation : MonoBehaviour, IInteractable
     public string MissingText()
     {
         var parts = new List<string>();
-        if (Deposited < requiredSupplies) parts.Add($"{requiredSupplies - Deposited} erzak");
+        if (Deposited < requiredSupplies) parts.Add($"{requiredSupplies - Deposited} {Loc.T("erzak", "supplies")}");
         foreach (var r in requiredItems)
             if (Given(r.item) < r.count) parts.Add($"{r.count - Given(r.item)} {ItemDB.Get(r.item).name}");
         foreach (var t in requiredTools)
@@ -100,7 +110,7 @@ public class UpgradeStation : MonoBehaviour, IInteractable
         }
 
         if (progressed) AudioManager.Play2D("cekic", 0.5f, 1.2f);
-        GameHUD.Show($"{displayName}: hâlâ eksik → {missing}", 3.5f);
+        GameHUD.Show(Loc.T($"{DisplayName}: hâlâ eksik → {missing}", $"{DisplayName}: still missing → {missing}"), 3.5f);
     }
 
     void Complete(bool announce)

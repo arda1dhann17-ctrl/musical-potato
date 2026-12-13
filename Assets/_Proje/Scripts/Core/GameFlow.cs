@@ -87,7 +87,7 @@ public class GameFlow : MonoBehaviour
         PlayTime = data.playTime;
         GameManager.Instance.ApplySave(data);
         BeginPlay();
-        GameHUD.Show($"\"{data.name}\" kaydı yüklendi.", 3f);
+        GameHUD.Show(Loc.T($"\"{data.name}\" kaydı yüklendi.", $"Save \"{data.name}\" loaded."), 3f);
     }
 
     void BeginPlay()
@@ -161,7 +161,7 @@ public class GameFlow : MonoBehaviour
         if (string.IsNullOrEmpty(CurrentSave)) return;
         if (state != FlowState.Playing && state != FlowState.Paused && state != FlowState.Shop && state != FlowState.Victory) return;
         SaveSystem.Write(GameManager.Instance.BuildSave(CurrentSave, PlayTime));
-        if (!silent) GameHUD.Toast("Oyun kaydedildi");
+        if (!silent) GameHUD.Toast(Loc.T("Oyun kaydedildi", "Game saved"));
     }
 
     public void ReturnToMenu()
@@ -173,7 +173,7 @@ public class GameFlow : MonoBehaviour
     /// <summary>Ölünce: aynı kayıt adıyla en baştan, hikâyeden başlar.</summary>
     public void RestartFromBeginning()
     {
-        pendingRestart = string.IsNullOrEmpty(CurrentSave) ? "Kayıt" : CurrentSave;
+        pendingRestart = string.IsNullOrEmpty(CurrentSave) ? Loc.T("Kayıt", "Save") : CurrentSave;
         ReloadScene();
     }
 

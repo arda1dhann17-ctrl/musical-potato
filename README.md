@@ -35,7 +35,8 @@ KOŞ (basılı tut), ÇÖMEL, EŞYA (sıradaki eşya), KULLAN, II (duraklat).
 
 ## Oyun
 - **Ana menü:** BAŞLA (kayda isim verilir), KAYITLAR (yükle / sil), AYARLAR
-  (ses, fare hassasiyeti, parlaklık). Oyun her dakika ve her onarımda
+  (dil, ses, fare hassasiyeti, parlaklık). **Dil:** Türkçe / English (ana menüdeki
+  dil düğmesi veya Ayarlar). İngilizce hikâye: `Resources/Hikaye/hikaye_en.txt`. Oyun her dakika ve her onarımda
   kendiliğinden kaydedilir.
 - **Hikâye** yeni oyunun başında bir kez gösterilir. Metni
   `Assets/_Proje/Resources/Hikaye/hikaye.txt` dosyasından değiştirebilirsin;

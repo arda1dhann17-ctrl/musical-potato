@@ -17,6 +17,13 @@ public class ShopUI : MonoBehaviour
         "\"Koşma. Koşanı duyarlar.\"",
         "\"Deden de bu tezgâhtan alışveriş ederdi.\"",
     };
+    static readonly string[] GreetingsEn =
+    {
+        "\"The night is long, child... Take whatever you need.\"",
+        "\"Never run out of light. They love the dark.\"",
+        "\"Don't run. They hear those who run.\"",
+        "\"Your grandfather used to shop at this very counter.\"",
+    };
     int greeting;
 
     void OnGUI()
@@ -32,10 +39,10 @@ public class ShopUI : MonoBehaviour
         UI.Panel(area);
         float x = area.x + 40 * s, y = area.y + 26 * s, cw = area.width - 80 * s;
 
-        string keeper = GameFlow.Instance.CurrentShop != null ? GameFlow.Instance.CurrentShop.shopkeeperName : "Dükkân";
-        GUI.Label(new Rect(x, y, cw, 60 * s), keeper.ToUpper() + "'NÜN DÜKKÂNI", UI.Header);
-        GUI.Label(new Rect(x, y + 58 * s, cw, 36 * s), Greetings[greeting], UI.Subtitle);
-        GUI.Label(new Rect(x, y + 8 * s, cw, 50 * s), $"<color=#e0b84a>Akçe: <b>{gm.Coins}</b></color>     Erzak: <b>{gm.Supplies}</b>", UI.LabelRight);
+        string keeper = GameFlow.Instance.CurrentShop != null ? GameFlow.Instance.CurrentShop.shopkeeperName : "Hüsnü";
+        GUI.Label(new Rect(x, y, cw, 60 * s), Loc.T(keeper.ToUpper() + "'NÜN DÜKKÂNI", "OLD HÜSNÜ'S SHOP"), UI.Header);
+        GUI.Label(new Rect(x, y + 58 * s, cw, 36 * s), (Loc.En ? GreetingsEn : Greetings)[greeting], UI.Subtitle);
+        GUI.Label(new Rect(x, y + 8 * s, cw, 50 * s), $"<color=#e0b84a>{Loc.T("Akçe", "Coins")}: <b>{gm.Coins}</b></color>     {Loc.T("Erzak", "Supplies")}: <b>{gm.Supplies}</b>", UI.LabelRight);
         y += 110 * s;
 
         float listH = area.yMax - y - 110 * s;
@@ -55,33 +62,33 @@ public class ShopUI : MonoBehaviour
             GUI.Label(icon, info.icon, iconStyle);
 
             float tx = icon.xMax + 18 * s;
-            string owned = info.permanent ? (gm.StrongFlashlight ? "  <color=#8fbf6a>(sende var)</color>" : "")
-                                          : gm.HasItem(items[i]) ? $"  <color=#8f8a80>(sende: {gm.ItemCount(items[i])})</color>" : "";
+            string owned = info.permanent ? (gm.StrongFlashlight ? "  <color=#8fbf6a>" + Loc.T("(sende var)", "(owned)") + "</color>" : "")
+                                          : gm.HasItem(items[i]) ? $"  <color=#8f8a80>({Loc.T("sende", "owned")}: {gm.ItemCount(items[i])})</color>" : "";
             string pack = info.packSize > 1 ? $" x{info.packSize}" : "";
             GUI.Label(new Rect(tx, row.y + 4 * s, row.width * 0.55f, 40 * s), info.name + pack + owned, nameStyle);
             GUI.Label(new Rect(tx, row.y + 40 * s, row.width * 0.62f, 44 * s), info.description, UI.LabelSmall);
 
-            GUI.Label(new Rect(row.xMax - 410 * s, row.y + 22 * s, 170 * s, 40 * s), $"<color=#e0b84a>{info.price} akçe</color>", UI.LabelRight);
+            GUI.Label(new Rect(row.xMax - 410 * s, row.y + 22 * s, 170 * s, 40 * s), $"<color=#e0b84a>{info.price} {Loc.T("akçe", "coins")}</color>", UI.LabelRight);
             bool can = gm.CanBuy(items[i]);
-            string label = !can && info.tool && gm.HasItem(items[i]) ? "VAR" : !can && info.permanent && gm.StrongFlashlight ? "VAR" : "SATIN AL";
+            string label = !can && info.tool && gm.HasItem(items[i]) ? Loc.T("VAR", "OWNED") : !can && info.permanent && gm.StrongFlashlight ? Loc.T("VAR", "OWNED") : Loc.T("SATIN AL", "BUY");
             if (UI.Btn(new Rect(row.xMax - 220 * s, row.y + 16 * s, 200 * s, 54 * s), label, UI.ButtonSmall, can))
             {
                 gm.Buy(items[i]);
                 AudioManager.Play2D("para", 0.7f, 0.9f);
-                Say($"{info.name} aldın.");
+                Say(Loc.T($"{info.name} aldın.", $"You bought {info.name}."));
             }
         }
         GUI.EndScrollView();
 
         float by = area.yMax - 86 * s;
-        if (UI.Btn(new Rect(x, by, 360 * s, 58 * s), $"1 ERZAK SAT (+{supplySellPrice})", UI.ButtonSmall, gm.Supplies > 0))
+        if (UI.Btn(new Rect(x, by, 360 * s, 58 * s), Loc.T($"1 ERZAK SAT (+{supplySellPrice})", $"SELL 1 SUPPLY (+{supplySellPrice})"), UI.ButtonSmall, gm.Supplies > 0))
         {
             gm.TakeSupplies(1);
             gm.AddCoins(supplySellPrice);
             AudioManager.Play2D("para", 0.6f, 1.1f);
-            Say("Hüsnü erzağı tarttı ve akçeyi uzattı.");
+            Say(Loc.T("Hüsnü erzağı tarttı ve akçeyi uzattı.", "Hüsnü weighed the supplies and handed over the coins."));
         }
-        if (UI.Btn(new Rect(area.xMax - 40 * s - 240 * s, by, 240 * s, 58 * s), "KAPAT (Esc)", UI.ButtonSmall))
+        if (UI.Btn(new Rect(area.xMax - 40 * s - 240 * s, by, 240 * s, 58 * s), Loc.T("KAPAT (Esc)", "CLOSE (Esc)"), UI.ButtonSmall))
             GameFlow.Instance.CloseShop();
 
         if (Time.unscaledTime < messageUntil)

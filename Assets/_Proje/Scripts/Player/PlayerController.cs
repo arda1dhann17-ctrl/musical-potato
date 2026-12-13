@@ -192,7 +192,7 @@ public class PlayerController : MonoBehaviour
             if (gm.Battery <= 0f)
             {
                 flashlight.enabled = false;
-                GameHUD.Show("Fenerin pili bitti! Dükkândan pil alabilirsin.", 4f);
+                GameHUD.Show(Loc.T("Fenerin pili bitti! Dükkândan pil alabilirsin.", "Your flashlight is dead! You can buy batteries at the shop."), 4f);
             }
         }
 
@@ -267,7 +267,7 @@ public class PlayerController : MonoBehaviour
         if (owned.Count > 0) SelectedSlot = Mathf.Clamp(SelectedSlot, 0, owned.Count - 1);
 
         if (!InputBridge.UsePressed()) return;
-        if (owned.Count == 0) { GameHUD.Show("Kullanacak eşyan yok. Dükkândan alabilirsin.", 2.5f); return; }
+        if (owned.Count == 0) { GameHUD.Show(Loc.T("Kullanacak eşyan yok. Dükkândan alabilirsin.", "You have no items to use. You can buy some at the shop."), 2.5f); return; }
         UseItem(owned[SelectedSlot]);
     }
 
@@ -277,7 +277,7 @@ public class PlayerController : MonoBehaviour
         var info = ItemDB.Get(t);
         if (!info.usable)
         {
-            GameHUD.Show($"{info.name} onarımlarda kendiliğinden kullanılır.", 2.5f);
+            GameHUD.Show(Loc.T($"{info.name} onarımlarda kendiliğinden kullanılır.", $"{info.name} is used automatically in repairs."), 2.5f);
             return;
         }
 
@@ -287,16 +287,16 @@ public class PlayerController : MonoBehaviour
             case ItemType.TuzakIp:
                 Vector3 p = transform.position + transform.forward * 1.6f;
                 p = Shapes.OnGround(p);
-                if (SafeZone.At(p) != null) { GameHUD.Show("Burada canavar yok, tuzağı karanlığa kur.", 2.5f); return; }
+                if (SafeZone.At(p) != null) { GameHUD.Show(Loc.T("Burada canavar yok, tuzağı karanlığa kur.", "No monsters come here. Set the trap out in the dark."), 2.5f); return; }
                 PlacedTrap.Create(t, p, transform.eulerAngles.y + (t == ItemType.TuzakIp ? 0f : Random.Range(0f, 360f)));
                 AudioManager.Play2D("kapan", 0.3f, 1.4f);
-                GameHUD.Show(info.name + " kuruldu.", 2f);
+                GameHUD.Show(Loc.T(info.name + " kuruldu.", info.name + " placed."), 2f);
                 break;
 
             case ItemType.Pil:
                 gm.RechargeBattery();
                 AudioManager.Play2D("tik", 0.8f, 0.8f);
-                GameHUD.Show("Fenerin pili doldu.", 2f);
+                GameHUD.Show(Loc.T("Fenerin pili doldu.", "Flashlight recharged."), 2f);
                 break;
 
             case ItemType.Tutsu:
@@ -304,13 +304,13 @@ public class PlayerController : MonoBehaviour
                 foreach (var m in Monster.All)
                     if (Vector3.Distance(m.transform.position, transform.position) < 18f) { m.Stun(1.5f, false); m.RetreatFar(); fled++; }
                 AudioManager.Play2D("fisilti", 0.6f, 0.6f);
-                GameHUD.Show(fled > 0 ? "Tütsünün dumanı yayıldı... Bir şey çığlık atarak uzaklaştı." : "Tütsü yandı. Etrafta kaçıracak bir şey yoktu.", 3f);
+                GameHUD.Show(fled > 0 ? Loc.T("Tütsünün dumanı yayıldı... Bir şey çığlık atarak uzaklaştı.", "The incense smoke spread... Something fled, screaming.") : Loc.T("Tütsü yandı. Etrafta kaçıracak bir şey yoktu.", "The incense burned. There was nothing around to drive away."), 3f);
                 break;
 
             case ItemType.IlkYardim:
-                if (gm.Health >= gm.maxHealth) { GameHUD.Show("Canın zaten dolu.", 2f); return; }
+                if (gm.Health >= gm.maxHealth) { GameHUD.Show(Loc.T("Canın zaten dolu.", "Your hearts are already full."), 2f); return; }
                 gm.Heal(1);
-                GameHUD.Show("+1 can", 2f);
+                GameHUD.Show(Loc.T("+1 can", "+1 heart"), 2f);
                 break;
         }
         gm.RemoveItem(t, 1);

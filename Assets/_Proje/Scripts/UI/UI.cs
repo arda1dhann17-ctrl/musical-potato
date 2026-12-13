@@ -179,16 +179,23 @@ public static class UI
         float s = S;
         Panel(area);
         float x = area.x + 40 * s, y = area.y + 30 * s, w = area.width - 80 * s;
-        GUI.Label(new Rect(x, y, w, 60 * s), "AYARLAR", Header);
+        GUI.Label(new Rect(x, y, w, 60 * s), Loc.T("AYARLAR", "SETTINGS"), Header);
         y += 90 * s;
 
-        GameSettings.Volume = SliderRow(ref y, x, w, "Ses", GameSettings.Volume, 0f, 1f, $"%{Mathf.RoundToInt(GameSettings.Volume * 100)}");
-        GameSettings.Sensitivity = SliderRow(ref y, x, w, "Fare hassasiyeti", GameSettings.Sensitivity, 0.2f, 3f, GameSettings.Sensitivity.ToString("0.0") + "x");
-        GameSettings.Brightness = SliderRow(ref y, x, w, "Parlaklık", GameSettings.Brightness, 0.5f, 2f, $"%{Mathf.RoundToInt(GameSettings.Brightness * 100)}");
+        // Dil
+        GUI.Label(new Rect(x, y, w * 0.4f, 40 * s), Loc.T("Dil", "Language"), Label);
+        float bx = x + w * 0.4f, bw2 = (w * 0.6f - 20 * s) / 2f;
+        if (Btn(new Rect(bx, y - 4 * s, bw2, 48 * s), (Loc.En ? "" : "» ") + "TÜRKÇE", ButtonSmall)) GameSettings.Language = 0;
+        if (Btn(new Rect(bx + bw2 + 20 * s, y - 4 * s, bw2, 48 * s), (Loc.En ? "» " : "") + "ENGLISH", ButtonSmall)) GameSettings.Language = 1;
+        y += 70 * s;
 
-        GUI.Label(new Rect(x, y, w, 60 * s), "Parlaklığı, karanlıkta yolunu zar zor seçebileceğin kadar ayarlaman önerilir.", LabelSmall);
+        GameSettings.Volume = SliderRow(ref y, x, w, Loc.T("Ses", "Volume"), GameSettings.Volume, 0f, 1f, $"%{Mathf.RoundToInt(GameSettings.Volume * 100)}");
+        GameSettings.Sensitivity = SliderRow(ref y, x, w, Loc.T("Fare hassasiyeti", "Mouse sensitivity"), GameSettings.Sensitivity, 0.2f, 3f, GameSettings.Sensitivity.ToString("0.0") + "x");
+        GameSettings.Brightness = SliderRow(ref y, x, w, Loc.T("Parlaklık", "Brightness"), GameSettings.Brightness, 0.5f, 2f, $"%{Mathf.RoundToInt(GameSettings.Brightness * 100)}");
 
-        if (Btn(new Rect(x, area.yMax - 80 * s, 220 * s, 56 * s), "GERİ", ButtonSmall))
+        GUI.Label(new Rect(x, y, w, 60 * s), Loc.T("Parlaklığı, karanlıkta yolunu zar zor seçebileceğin kadar ayarlaman önerilir.", "Set the brightness so you can barely make out your way in the dark."), LabelSmall);
+
+        if (Btn(new Rect(x, area.yMax - 80 * s, 220 * s, 56 * s), Loc.T("GERİ", "BACK"), ButtonSmall))
         {
             GameSettings.Save();
             return true;

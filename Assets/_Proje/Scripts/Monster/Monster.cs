@@ -146,7 +146,7 @@ public class Monster : MonoBehaviour
                 {
                     exposure = 0f;
                     AudioManager.PlayAt("hirlama", Head, 1f, 40f, 1.4f);
-                    GameHUD.Show("Canavar ışıktan sendeledi ve geri çekildi!", 2.5f);
+                    GameHUD.Show(Loc.T("Canavar ışıktan sendeledi ve geri çekildi!", "The light made the monster stagger back!"), 2.5f);
                     Stun(1.4f, false);
                     break;
                 }
@@ -156,7 +156,7 @@ public class Monster : MonoBehaviour
                     // Çimenliğe saklandı: izini kaybeder, yakınlarda arar
                     Investigate(player.transform.position + RandomOffset(6f));
                     cooldown = 5f;
-                    GameHUD.Show("Çimenlerin arasında saklandın... Kıpırdama.", 3f);
+                    GameHUD.Show(Loc.T("Çimenlerin arasında saklandın... Kıpırdama.", "You hid in the grass... Don't move."), 3f);
                     break;
                 }
                 if (dist > giveUpDistance) lostTimer += dt; else lostTimer = 0f;

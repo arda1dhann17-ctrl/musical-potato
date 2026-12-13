@@ -32,13 +32,13 @@ public class PlacedTrap : MonoBehaviour
             monster.Stun(6f, true);
             if (jawA) jawA.localRotation = Quaternion.Euler(0, 0, -80);
             if (jawB) jawB.localRotation = Quaternion.Euler(0, 0, 80);
-            GameHUD.Show("Bir tuzak kapandı! Canavar " + GameHUD.Direction(transform.position) + " tarafta yaralandı. Tuzak kırıldı.", 4f);
+            GameHUD.Show(Loc.T("Bir tuzak kapandı! Canavar " + GameHUD.Direction(transform.position) + " tarafta yaralandı. Tuzak kırıldı.", "A trap snapped shut! The monster was wounded to the " + GameHUD.Direction(transform.position) + ". The trap broke."), 4f);
             Destroy(gameObject, 6.5f);
         }
         else
         {
             AudioManager.PlayAt("zil", transform.position, 1f, 60f);
-            GameHUD.Show("Zil çaldı! Bir şey " + GameHUD.Direction(transform.position) + " taraftaki ipi geçti.", 4f);
+            GameHUD.Show(Loc.T("Zil çaldı! Bir şey " + GameHUD.Direction(transform.position) + " taraftaki ipi geçti.", "A bell rang! Something crossed the wire to the " + GameHUD.Direction(transform.position) + "."), 4f);
             Destroy(gameObject, 3f);
         }
     }

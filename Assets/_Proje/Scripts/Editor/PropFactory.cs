@@ -339,9 +339,17 @@ public static partial class PropFactory
     /// </summary>
     public static GameObject SignQuad(Transform parent, Vector3 pos, Vector3 euler, Vector2 size, string texName)
     {
-        var go = Part(parent, PrimitiveType.Quad, pos, new Vector3(size.x, size.y, 1f), euler, M.Textured(texName), false, "Yazı: " + texName);
+        var tr = M.Textured(texName);
+        var go = Part(parent, PrimitiveType.Quad, pos, new Vector3(size.x, size.y, 1f), euler, tr, false, "Yazı: " + texName);
         var r = go.GetComponent<Renderer>();
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        // İngilizce dokusu varsa (ad_en.png) dile göre değişsin
+        if (M.HasTexture(texName + "_en"))
+        {
+            var ls = go.AddComponent<LocalizedSign>();
+            ls.turkish = tr;
+            ls.english = M.Textured(texName + "_en");
+        }
         return go;
     }
 

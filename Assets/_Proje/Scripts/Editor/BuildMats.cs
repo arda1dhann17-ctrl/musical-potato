@@ -69,6 +69,8 @@ public class BuildMats
 
     const string SignFolder = "Assets/_Proje/Textures/Tabelalar";
 
+    public bool HasTexture(string texName) => System.IO.File.Exists($"{SignFolder}/{texName}.png");
+
     /// <summary>Tabela/ilan dokusuyla malzeme (Assets/_Proje/Textures/Tabelalar/ad.png).</summary>
     public Material Textured(string texName)
     {

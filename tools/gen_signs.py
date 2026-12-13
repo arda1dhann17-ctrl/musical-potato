@@ -92,57 +92,78 @@ def nails(img, pts, r=6):
 
 
 def save(img, name):
-    img.save(os.path.join(OUT, name + ".png"), optimize=True)
+    img.save(os.path.join(OUT, name + ".png"), optimize=True)  # küçük dosya için
     print("yazıldı:", name)
 
 
 CREAM = (214, 198, 160)
 RED = (122, 26, 20)
 
-# ---------- DÜKKÂN tabelası (2.6 x 0.6 m) ----------
-W, H = 1040, 240
-img = wood(W, H, (70, 48, 32), seed=11)
-img = paint_text(img, "DÜKKÂN", (60, 14, W - 60, 168), fit_font(SERIF_B, "DÜKKÂN", W - 160, 140), CREAM, 0.3, 21)
-img = paint_text(img, "Erzak · Hırdavat · Gaz yağı", (60, 168, W - 60, 226), fit_font(SERIF, "Erzak · Hırdavat · Gaz yağı", W - 300, 42), (190, 170, 130), 0.35, 22, False)
-save(nails(img, [(22, 22), (W - 22, 22), (22, H - 22), (W - 22, H - 22)]), "dukkan")
+TEXT = {
+    "": dict(shop="DÜKKÂN", shop_sub="Erzak · Hırdavat · Gaz yağı", pop="NÜFUS: ", arrows=["ŞAPEL", "DEĞİRMEN", "ORMAN"],
+             board="KAYIPLAR", missing="KAYIP", age="{} yaşında", seen="Son görüldüğü yer: {}",
+             footer="Gören, Hüsnü'nün dükkânına haber versin.", dont="BENİ ARAMAYIN",
+             notice="DUYURU", notice_lines=["Akşam ezanından sonra", "kimse sokağa çıkmasın.", "Kapılarınızı iki kez kilitleyin.", "Işıkları söndürmeyin!"],
+             sign="— Muhtar",
+             people=[("AYŞE DEMİR", "9", "Kuyu başı", "Üstünde kırmızı yün hırka vardı."),
+                     ("MEHMET KAYA", "34", "Değirmen yolu", "Fenerini alıp ormana girdi."),
+                     ("ELİF YILMAZ", "16", "Şapel arkası", "Gece yarısı çanı çaldığını söyledi.")]),
+    "_en": dict(shop="SHOP", shop_sub="Supplies · Hardware · Lamp oil", pop="POPULATION: ", arrows=["CHAPEL", "MILL", "FOREST"],
+                board="MISSING", missing="MISSING", age="Age {}", seen="Last seen: {}",
+                footer="If seen, tell Hüsnü at the shop.", dont="DON'T LOOK FOR ME",
+                notice="NOTICE", notice_lines=["After the evening call to prayer,", "nobody goes outside.", "Lock your doors twice.", "Never put out the lights!"],
+                sign="— Headman",
+                people=[("AYŞE DEMİR", "9", "by the well", "She wore a red wool cardigan."),
+                        ("MEHMET KAYA", "34", "the mill road", "He took his lantern into the forest."),
+                        ("ELİF YILMAZ", "16", "behind the chapel", "She said the bell rang at midnight.")]),
+}
+SLUGS = ["sapel", "degirmen", "orman"]
 
-# ---------- Köy girişi KARAÇAM (3.2 x 0.7 m) ----------
-W, H = 1024, 224
-img = wood(W, H, (58, 42, 30), seed=31, planks=2)
-img = paint_text(img, "KARAÇAM", (40, 8, W - 40, 150), fit_font(SERIF_B, "KARAÇAM", W - 140, 128), CREAM, 0.4, 41)
-f = fit_font(SANS_B, "NÜFUS: 142", 300, 40)
-pre_w = f.getlength("NÜFUS: ")
-num_w = f.getlength("142")
-total = f.getlength("NÜFUS: 142") + 70
-sx = (W - total) / 2
-img = paint_text(img, "NÜFUS: 142", (sx, 156, sx + f.getlength("NÜFUS: 142"), 214), f, (185, 170, 135), 0.45, 42, False)
-d = ImageDraw.Draw(img)
-nx = sx + pre_w
-d.line([(nx - 4, 196), (nx + num_w + 4, 176)], fill=RED, width=7)
-d.line([(nx - 4, 178), (nx + num_w + 4, 196)], fill=RED, width=6)
-d.text((nx + num_w + 18, 150), "0", font=font(HAND, 60), fill=RED)
-save(nails(img, [(20, 20), (W - 20, 20), (20, H - 20), (W - 20, H - 20)]), "karacam")
 
-# ---------- Yön okları (1.3 x 0.3 m) ----------
-W, H = 624, 144
-for i, name in enumerate(["ŞAPEL", "DEĞİRMEN", "ORMAN"]):
-    for side in ("sag", "sol"):
-        img = wood(W, H, (84, 62, 42), seed=50 + i)
-        d = ImageDraw.Draw(img)
-        # Ok ucu (dış uca bakar)
-        tip = W - 18 if side == "sag" else 18
-        back = tip - 70 if side == "sag" else tip + 70
-        d.polygon([(tip, H / 2), (back, 22), (back, H - 22)], fill=(40, 28, 20))
-        txt_box = (24, 10, W - 110, H - 10) if side == "sag" else (110, 10, W - 24, H - 10)
-        img = paint_text(img, name, txt_box, fit_font(SERIF_B, name, txt_box[2] - txt_box[0] - 20, 92), CREAM, 0.35, 60 + i)
-        slug = {"ŞAPEL": "sapel", "DEĞİRMEN": "degirmen", "ORMAN": "orman"}[name]
-        save(img, f"ok_{slug}_{side}")
+def build_signs(sfx, t):
+    # ---------- DÜKKÂN tabelası (2.6 x 0.6 m) ----------
+    W, H = 1040, 240
+    img = wood(W, H, (70, 48, 32), seed=11)
+    img = paint_text(img, t["shop"], (60, 14, W - 60, 168), fit_font(SERIF_B, t["shop"], W - 160, 140), CREAM, 0.3, 21)
+    img = paint_text(img, t["shop_sub"], (60, 168, W - 60, 226), fit_font(SERIF, t["shop_sub"], W - 300, 42), (190, 170, 130), 0.35, 22, False)
+    save(nails(img, [(22, 22), (W - 22, 22), (22, H - 22), (W - 22, H - 22)]), "dukkan" + sfx)
 
-# ---------- İlan tahtası başlığı (1.6 x 0.22 m) ----------
-W, H = 800, 110
-img = wood(W, H, (50, 36, 26), seed=70)
-img = paint_text(img, "KAYIPLAR", (10, 6, W - 10, H - 6), fit_font(SERIF_B, "KAYIPLAR", W - 200, 80), (170, 40, 30), 0.3, 71)
-save(img, "ilan_baslik")
+    # ---------- Köy girişi KARAÇAM (3.2 x 0.7 m) ----------
+    W, H = 1024, 224
+    img = wood(W, H, (58, 42, 30), seed=31, planks=2)
+    img = paint_text(img, "KARAÇAM", (40, 8, W - 40, 150), fit_font(SERIF_B, "KARAÇAM", W - 140, 128), CREAM, 0.4, 41)
+    full = t["pop"] + "142"
+    f = fit_font(SANS_B, full, 360, 40)
+    pre_w = f.getlength(t["pop"])
+    num_w = f.getlength("142")
+    total = f.getlength(full) + 70
+    sx = (W - total) / 2
+    img = paint_text(img, full, (sx, 156, sx + f.getlength(full), 214), f, (185, 170, 135), 0.45, 42, False)
+    d = ImageDraw.Draw(img)
+    nx = sx + pre_w
+    d.line([(nx - 4, 196), (nx + num_w + 4, 176)], fill=RED, width=7)
+    d.line([(nx - 4, 178), (nx + num_w + 4, 196)], fill=RED, width=6)
+    d.text((nx + num_w + 18, 150), "0", font=font(HAND, 60), fill=RED)
+    save(nails(img, [(20, 20), (W - 20, 20), (20, H - 20), (W - 20, H - 20)]), "karacam" + sfx)
+
+    # ---------- Yön okları (1.3 x 0.3 m) ----------
+    W, H = 624, 144
+    for i, name in enumerate(t["arrows"]):
+        for side in ("sag", "sol"):
+            img = wood(W, H, (84, 62, 42), seed=50 + i)
+            d = ImageDraw.Draw(img)
+            tip = W - 18 if side == "sag" else 18
+            back = tip - 70 if side == "sag" else tip + 70
+            d.polygon([(tip, H / 2), (back, 22), (back, H - 22)], fill=(40, 28, 20))
+            txt_box = (24, 10, W - 110, H - 10) if side == "sag" else (110, 10, W - 24, H - 10)
+            img = paint_text(img, name, txt_box, fit_font(SERIF_B, name, txt_box[2] - txt_box[0] - 20, 92), CREAM, 0.35, 60 + i)
+            save(img, f"ok_{SLUGS[i]}_{side}{sfx}")
+
+    # ---------- İlan tahtası başlığı (1.6 x 0.22 m) ----------
+    W, H = 800, 110
+    img = wood(W, H, (50, 36, 26), seed=70)
+    img = paint_text(img, t["board"], (10, 6, W - 10, H - 6), fit_font(SERIF_B, t["board"], W - 200, 80), (170, 40, 30), 0.3, 71)
+    save(img, "ilan_baslik" + sfx)
 
 
 # ---------- Eski fotoğraf portreleri ----------
@@ -220,56 +241,60 @@ def centered(d, y, text, fnt, fill, w):
 
 
 INK = (36, 30, 26)
-posters = [
-    ("ilan_ayse", "AYŞE DEMİR", "9 yaşında", "Son görüldüğü yer: Kuyu başı", "Üstünde kırmızı yün hırka vardı.", "cocuk", False),
-    ("ilan_mehmet", "MEHMET KAYA", "34 yaşında", "Son görüldüğü yer: Değirmen yolu", "Fenerini alıp ormana girdi.", "adam", False),
-    ("ilan_elif", "ELİF YILMAZ", "16 yaşında", "Son görüldüğü yer: Şapel arkası", "Gece yarısı çanı çaldığını söyledi.", "kiz", False),
-    ("ilan_bilinmeyen", "????", "", "", "", "adam", True),
-]
-W, H = 384, 512
-for i, (fname, name, age, where, note, kind, cursed) in enumerate(posters):
-    img = paper(W, H, 100 + i)
-    d = ImageDraw.Draw(img)
-    centered(d, 30, "KAYIP", font(SERIF_B, 54), RED, W)
-    px0, py0, pw, ph = 72, 98, 240, 240
-    d.rectangle([px0 - 8, py0 - 8, px0 + pw + 8, py0 + ph + 8], fill=(232, 226, 210))
-    photo = portrait(pw, ph, kind, 200 + i)
-    img.paste(photo, (px0, py0))
-    d = ImageDraw.Draw(img)
-    if cursed:
-        # Yüzü kazınmış fotoğraf ve kanlı karalama
-        for k in range(26):
-            x = px0 + 70 + rng.uniform(-30, 120)
-            y = py0 + 40 + rng.uniform(-10, 90)
-            d.line([x, y, x + rng.uniform(-60, 60), y + rng.uniform(20, 80)], fill=(20 + int(rng.uniform(0, 30)), 14, 12), width=int(rng.uniform(3, 7)))
-        centered(d, py0 + ph + 22, name, font(SERIF_B, 40), INK, W)
-        hf = font(HAND, 44)
-        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ld = ImageDraw.Draw(layer)
-        hb = ld.textbbox((0, 0), "BENİ ARAMAYIN", font=hf)
-        ld.text(((W - (hb[2] - hb[0])) / 2, py0 + ph + 78), "BENİ ARAMAYIN", font=hf, fill=(130, 14, 10, 235))
-        layer = layer.rotate(-6, resample=Image.BICUBIC, center=(W / 2, H * 0.8))
-        img = Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
-    else:
-        centered(d, py0 + ph + 16, name, font(SERIF_B, 34), INK, W)
-        centered(d, py0 + ph + 56, age, font(SERIF, 24), INK, W)
-        centered(d, py0 + ph + 92, where, font(SANS, 17), INK, W)
-        centered(d, py0 + ph + 116, note, font(HAND, 21), INK, W)
-        centered(d, H - 36, "Gören, Hüsnü'nün dükkânına haber versin.", font(SANS, 14), (70, 60, 52), W)
-    # Raptiye
-    d = ImageDraw.Draw(img)
-    d.ellipse([W / 2 - 9, 4, W / 2 + 9, 22], fill=(150, 20, 20))
-    d.ellipse([W / 2 - 4, 8, W / 2 + 1, 13], fill=(230, 120, 110))
-    save(img, fname)
 
-# ---------- Muhtar duyurusu (0.34 x 0.26 m) ----------
-W, H = 420, 320
-img = paper(W, H, 140, (214, 206, 182))
-d = ImageDraw.Draw(img)
-centered(d, 16, "DUYURU", font(SERIF_B, 40), INK, W)
-lines = ["Akşam ezanından sonra", "kimse sokağa çıkmasın.", "Kapılarınızı iki kez kilitleyin.", "Işıkları söndürmeyin!"]
-for k, ln in enumerate(lines):
-    centered(d, 80 + k * 44, ln, font(HAND, 30), INK, W)
-d.text((W - 150, H - 46), "— Muhtar", font=font(HAND, 26), fill=INK)
-d.ellipse([W / 2 - 8, 4, W / 2 + 8, 20], fill=(40, 60, 130))
-save(img, "ilan_duyuru")
+
+def build_posters(sfx, t):
+    rng = np.random.default_rng(7)
+    files = ["ilan_ayse", "ilan_mehmet", "ilan_elif"]
+    kinds = ["cocuk", "adam", "kiz"]
+    posters = [(files[i], n, t["age"].format(a), t["seen"].format(wh), note, kinds[i], False) for i, (n, a, wh, note) in enumerate(t["people"])]
+    posters.append(("ilan_bilinmeyen", "????", "", "", "", "adam", True))
+    W, H = 384, 512
+    for i, (fname, name, age, where, note, kind, cursed) in enumerate(posters):
+        img = paper(W, H, 100 + i)
+        d = ImageDraw.Draw(img)
+        centered(d, 30, t["missing"], fit_font(SERIF_B, t["missing"], W - 60, 60, 54), RED, W)
+        px0, py0, pw, ph = 72, 98, 240, 240
+        d.rectangle([px0 - 8, py0 - 8, px0 + pw + 8, py0 + ph + 8], fill=(232, 226, 210))
+        photo = portrait(pw, ph, kind, 200 + i)
+        img.paste(photo, (px0, py0))
+        d = ImageDraw.Draw(img)
+        if cursed:
+            for k in range(26):
+                x = px0 + 70 + rng.uniform(-30, 120)
+                y = py0 + 40 + rng.uniform(-10, 90)
+                d.line([x, y, x + rng.uniform(-60, 60), y + rng.uniform(20, 80)], fill=(20 + int(rng.uniform(0, 30)), 14, 12), width=int(rng.uniform(3, 7)))
+            centered(d, py0 + ph + 22, name, font(SERIF_B, 40), INK, W)
+            hf = fit_font(HAND, t["dont"], W - 50, 60, 44)
+            layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ld = ImageDraw.Draw(layer)
+            hb = ld.textbbox((0, 0), t["dont"], font=hf)
+            ld.text(((W - (hb[2] - hb[0])) / 2, py0 + ph + 78), t["dont"], font=hf, fill=(130, 14, 10, 235))
+            layer = layer.rotate(-6, resample=Image.BICUBIC, center=(W / 2, H * 0.8))
+            img = Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+        else:
+            centered(d, py0 + ph + 16, name, font(SERIF_B, 34), INK, W)
+            centered(d, py0 + ph + 56, age, font(SERIF, 24), INK, W)
+            centered(d, py0 + ph + 92, where, fit_font(SANS, where, W - 30, 24, 17), INK, W)
+            centered(d, py0 + ph + 116, note, fit_font(HAND, note, W - 30, 28, 21), INK, W)
+            centered(d, H - 36, t["footer"], font(SANS, 14), (70, 60, 52), W)
+        d = ImageDraw.Draw(img)
+        d.ellipse([W / 2 - 9, 4, W / 2 + 9, 22], fill=(150, 20, 20))
+        d.ellipse([W / 2 - 4, 8, W / 2 + 1, 13], fill=(230, 120, 110))
+        save(img, fname + sfx)
+
+    # ---------- Muhtar duyurusu (0.34 x 0.26 m) ----------
+    W, H = 420, 320
+    img = paper(W, H, 140, (214, 206, 182))
+    d = ImageDraw.Draw(img)
+    centered(d, 16, t["notice"], font(SERIF_B, 40), INK, W)
+    for k, ln in enumerate(t["notice_lines"]):
+        centered(d, 80 + k * 44, ln, fit_font(HAND, ln, W - 30, 40, 30), INK, W)
+    d.text((W - 170, H - 46), t["sign"], font=font(HAND, 26), fill=INK)
+    d.ellipse([W / 2 - 8, 4, W / 2 + 8, 20], fill=(40, 60, 130))
+    save(img, "ilan_duyuru" + sfx)
+
+
+for sfx, t in TEXT.items():
+    build_signs(sfx, t)
+    build_posters(sfx, t)

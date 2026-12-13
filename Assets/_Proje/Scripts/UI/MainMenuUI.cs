@@ -44,7 +44,7 @@ public class MainMenuUI : MonoBehaviour
         titleStyle.normal.textColor = new Color(c.r, c.g, c.b, flicker);
         UI.Shadowed(new Rect(left, 90 * s, w, 160 * s), GameFlow.Instance.gameTitle, titleStyle, 5f);
         titleStyle.normal.textColor = c;
-        GUI.Label(new Rect(left + 8 * s, 235 * s, w, 40 * s), GameFlow.Instance.gameSubtitle, UI.Subtitle);
+        GUI.Label(new Rect(left + 8 * s, 235 * s, w, 40 * s), Loc.T(GameFlow.Instance.gameSubtitle, "Raise the village before dawn."), UI.Subtitle);
 
         if (GameSettings.PhoneSupport && !GameSettings.PlatformChosen) page = Page.Platform;
 
@@ -60,26 +60,29 @@ public class MainMenuUI : MonoBehaviour
                 break;
         }
 
-        GUI.Label(new Rect(w - 520 * s, h - 60 * s, 500 * s, 40 * s), "Kulaklıkla oynaman önerilir.", new GUIStyle(UI.LabelSmall) { alignment = TextAnchor.MiddleRight });
+        GUI.Label(new Rect(w - 520 * s, h - 60 * s, 500 * s, 40 * s), Loc.T("Kulaklıkla oynaman önerilir.", "Headphones recommended."), new GUIStyle(UI.LabelSmall) { alignment = TextAnchor.MiddleRight });
     }
 
     void DrawMain(float left, float s)
     {
         float y = 360 * s, bw = 420 * s, bh = 72 * s, gap = 14 * s;
-        if (UI.Btn(new Rect(left, y, bw, bh), "BAŞLA")) { page = Page.NewGame; newName = SuggestName(); focusName = true; }
+        if (UI.Btn(new Rect(left, y, bw, bh), Loc.T("BAŞLA", "START"))) { page = Page.NewGame; newName = SuggestName(); focusName = true; }
         y += bh + gap;
-        if (UI.Btn(new Rect(left, y, bw, bh), "KAYITLAR")) { saves = SaveSystem.ListAll(); page = Page.Saves; scroll = Vector2.zero; }
+        if (UI.Btn(new Rect(left, y, bw, bh), Loc.T("KAYITLAR", "SAVES"))) { saves = SaveSystem.ListAll(); page = Page.Saves; scroll = Vector2.zero; }
         y += bh + gap;
-        if (UI.Btn(new Rect(left, y, bw, bh), "AYARLAR")) page = Page.Settings;
+        if (UI.Btn(new Rect(left, y, bw, bh), Loc.T("AYARLAR", "SETTINGS"))) page = Page.Settings;
+        y += bh + gap;
+        if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), Loc.T("Dil: TÜRKÇE  (English)", "Language: ENGLISH  (Türkçe)"), UI.ButtonSmall))
+            GameSettings.Language = Loc.En ? 0 : 1;
         if (GameSettings.PhoneSupport)
         {
             y += bh + gap;
-            if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), GameSettings.TouchMode ? "Kontrol: TELEFON" : "Kontrol: BİLGİSAYAR", UI.ButtonSmall))
+            if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), GameSettings.TouchMode ? Loc.T("Kontrol: TELEFON", "Controls: PHONE") : Loc.T("Kontrol: BİLGİSAYAR", "Controls: PC"), UI.ButtonSmall))
                 GameSettings.PlatformChosen = false;
         }
 #if !UNITY_WEBGL || UNITY_EDITOR
         y += bh + gap * 3;
-        if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), "ÇIKIŞ", UI.ButtonSmall)) QuitGame();
+        if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), Loc.T("ÇIKIŞ", "QUIT"), UI.ButtonSmall)) QuitGame();
 #endif
     }
 
@@ -87,25 +90,25 @@ public class MainMenuUI : MonoBehaviour
     void DrawPlatform(float left, float s, float w)
     {
         float y = 330 * s;
-        GUI.Label(new Rect(left, y, w - left * 2, 60 * s), "Nerede oynuyorsun?", UI.Header);
+        GUI.Label(new Rect(left, y, w - left * 2, 60 * s), Loc.T("Nerede oynuyorsun?", "Where are you playing?"), UI.Header);
         y += 90 * s;
         float bw = Mathf.Min(520 * s, (w - left * 2 - 30 * s) / 2f), bh = 170 * s;
         var big = new GUIStyle(UI.Button) { alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true };
         bool touch = GameSettings.TouchMode;
-        if (UI.Btn(new Rect(left, y, bw, bh), (touch ? "" : "» ") + "BİLGİSAYAR\n<size=" + (int)(24 * s) + ">klavye + fare</size>", big))
+        if (UI.Btn(new Rect(left, y, bw, bh), (touch ? "" : "» ") + Loc.T("BİLGİSAYAR", "COMPUTER") + "\n<size=" + (int)(24 * s) + ">" + Loc.T("klavye + fare", "keyboard + mouse") + "</size>", big))
         {
             GameSettings.TouchMode = false;
             GameSettings.PlatformChosen = true;
             page = Page.Main;
         }
-        if (UI.Btn(new Rect(left + bw + 30 * s, y, bw, bh), (touch ? "» " : "") + "TELEFON\n<size=" + (int)(24 * s) + ">dokunmatik</size>", big))
+        if (UI.Btn(new Rect(left + bw + 30 * s, y, bw, bh), (touch ? "» " : "") + Loc.T("TELEFON", "PHONE") + "\n<size=" + (int)(24 * s) + ">" + Loc.T("dokunmatik", "touch") + "</size>", big))
         {
             GameSettings.TouchMode = true;
             GameSettings.PlatformChosen = true;
             page = Page.Main;
         }
         GUI.Label(new Rect(left, y + bh + 30 * s, w - left * 2, 80 * s),
-            "Telefonda telefonu yan çevir ve tam ekran oyna. Seçimi ana menüden sonra da değiştirebilirsin.", UI.LabelSmall);
+            Loc.T("Telefonda telefonu yan çevir ve tam ekran oyna. Seçimi ana menüden sonra da değiştirebilirsin.", "On a phone, turn it sideways and play full screen. You can change this later in the main menu."), UI.LabelSmall);
     }
 
     void DrawNewGame(float left, float s)
@@ -113,9 +116,9 @@ public class MainMenuUI : MonoBehaviour
         var area = new Rect(left, 330 * s, 760 * s, 400 * s);
         UI.Panel(area);
         float x = area.x + 40 * s, y = area.y + 30 * s, w = area.width - 80 * s;
-        GUI.Label(new Rect(x, y, w, 60 * s), "YENİ OYUN", UI.Header);
+        GUI.Label(new Rect(x, y, w, 60 * s), Loc.T("YENİ OYUN", "NEW GAME"), UI.Header);
         y += 85 * s;
-        GUI.Label(new Rect(x, y, w, 40 * s), "Kaydına bir isim ver:", UI.Label);
+        GUI.Label(new Rect(x, y, w, 40 * s), Loc.T("Kaydına bir isim ver:", "Name your save:"), UI.Label);
         y += 48 * s;
 
         GUI.SetNextControlName("kayitAdi");
@@ -125,17 +128,17 @@ public class MainMenuUI : MonoBehaviour
 
         string trimmed = newName.Trim();
         if (trimmed.Length > 0 && SaveSystem.Exists(trimmed))
-            GUI.Label(new Rect(x, y, w, 40 * s), "<color=#d65a4a>Bu isimde bir kayıt var; başlarsan üstüne yazılır.</color>", UI.LabelSmall);
+            GUI.Label(new Rect(x, y, w, 40 * s), "<color=#d65a4a>" + Loc.T("Bu isimde bir kayıt var; başlarsan üstüne yazılır.", "A save with this name exists; starting will overwrite it.") + "</color>", UI.LabelSmall);
 
         bool enter = Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
         float by = area.yMax - 80 * s;
-        if ((UI.Btn(new Rect(x, by, 260 * s, 56 * s), "BAŞLA", UI.ButtonSmall, trimmed.Length > 0) || enter) && trimmed.Length > 0)
+        if ((UI.Btn(new Rect(x, by, 260 * s, 56 * s), Loc.T("BAŞLA", "START"), UI.ButtonSmall, trimmed.Length > 0) || enter) && trimmed.Length > 0)
         {
             if (SaveSystem.Exists(trimmed)) SaveSystem.Delete(trimmed);
             GameFlow.Instance.StartNewGame(trimmed);
             page = Page.Main;
         }
-        if (UI.Btn(new Rect(x + 280 * s, by, 220 * s, 56 * s), "GERİ", UI.ButtonSmall)) page = Page.Main;
+        if (UI.Btn(new Rect(x + 280 * s, by, 220 * s, 56 * s), Loc.T("GERİ", "BACK"), UI.ButtonSmall)) page = Page.Main;
     }
 
     void DrawSaves(float left, float s)
@@ -143,13 +146,13 @@ public class MainMenuUI : MonoBehaviour
         var area = new Rect(left, 330 * s, 900 * s, 620 * s);
         UI.Panel(area);
         float x = area.x + 40 * s, y = area.y + 30 * s, w = area.width - 80 * s;
-        GUI.Label(new Rect(x, y, w, 60 * s), "KAYITLAR", UI.Header);
+        GUI.Label(new Rect(x, y, w, 60 * s), Loc.T("KAYITLAR", "SAVES"), UI.Header);
         y += 85 * s;
 
         var listRect = new Rect(x, y, w, area.yMax - y - 100 * s);
         if (saves.Count == 0)
         {
-            GUI.Label(listRect, "Henüz bir kayıt yok. BAŞLA ile yeni bir oyun aç; oyun kendiliğinden kaydedilir.", UI.Label);
+            GUI.Label(listRect, Loc.T("Henüz bir kayıt yok. BAŞLA ile yeni bir oyun aç; oyun kendiliğinden kaydedilir.", "No saves yet. Press START for a new game; the game saves automatically."), UI.Label);
         }
         else
         {
@@ -163,13 +166,13 @@ public class MainMenuUI : MonoBehaviour
                 GUI.Label(new Rect(row.x + 16 * s, row.y + 6 * s, row.width * 0.6f, 44 * s), $"<b>{d.name}</b>", UI.Label);
                 int mins = Mathf.FloorToInt(d.playTime / 60f);
                 GUI.Label(new Rect(row.x + 16 * s, row.y + 46 * s, row.width * 0.65f, 36 * s),
-                    $"{d.savedAt}   ·   Köy {d.completedUpgrades}/{d.totalUpgrades}   ·   Can {d.health}   ·   {mins} dk", UI.LabelSmall);
-                if (UI.Btn(new Rect(row.xMax - 330 * s, row.y + 18 * s, 170 * s, 52 * s), "YÜKLE", UI.ButtonSmall))
+                    $"{d.savedAt}   ·   {Loc.T("Köy", "Village")} {d.completedUpgrades}/{d.totalUpgrades}   ·   {Loc.T("Can", "Hearts")} {d.health}   ·   {mins} {Loc.T("dk", "min")}", UI.LabelSmall);
+                if (UI.Btn(new Rect(row.xMax - 330 * s, row.y + 18 * s, 170 * s, 52 * s), Loc.T("YÜKLE", "LOAD"), UI.ButtonSmall))
                 {
                     GameFlow.Instance.LoadGame(d);
                     page = Page.Main;
                 }
-                if (UI.Btn(new Rect(row.xMax - 150 * s, row.y + 18 * s, 130 * s, 52 * s), "SİL", UI.ButtonSmall))
+                if (UI.Btn(new Rect(row.xMax - 150 * s, row.y + 18 * s, 130 * s, 52 * s), Loc.T("SİL", "DELETE"), UI.ButtonSmall))
                 {
                     deleteTarget = d.name;
                     page = Page.ConfirmDelete;
@@ -178,7 +181,7 @@ public class MainMenuUI : MonoBehaviour
             GUI.EndScrollView();
         }
 
-        if (UI.Btn(new Rect(x, area.yMax - 80 * s, 220 * s, 56 * s), "GERİ", UI.ButtonSmall)) page = Page.Main;
+        if (UI.Btn(new Rect(x, area.yMax - 80 * s, 220 * s, 56 * s), Loc.T("GERİ", "BACK"), UI.ButtonSmall)) page = Page.Main;
     }
 
     void DrawConfirmDelete(float left, float s)
@@ -186,25 +189,25 @@ public class MainMenuUI : MonoBehaviour
         var area = new Rect(left, 330 * s, 760 * s, 280 * s);
         UI.Panel(area);
         float x = area.x + 40 * s, y = area.y + 40 * s, w = area.width - 80 * s;
-        GUI.Label(new Rect(x, y, w, 90 * s), $"\"{deleteTarget}\" kaydı silinsin mi? Bu geri alınamaz.", UI.Label);
+        GUI.Label(new Rect(x, y, w, 90 * s), Loc.T($"\"{deleteTarget}\" kaydı silinsin mi? Bu geri alınamaz.", $"Delete the save \"{deleteTarget}\"? This cannot be undone."), UI.Label);
         float by = area.yMax - 90 * s;
-        if (UI.Btn(new Rect(x, by, 220 * s, 56 * s), "EVET, SİL", UI.ButtonSmall))
+        if (UI.Btn(new Rect(x, by, 220 * s, 56 * s), Loc.T("EVET, SİL", "YES, DELETE"), UI.ButtonSmall))
         {
             SaveSystem.Delete(deleteTarget);
             saves = SaveSystem.ListAll();
             page = Page.Saves;
         }
-        if (UI.Btn(new Rect(x + 240 * s, by, 220 * s, 56 * s), "VAZGEÇ", UI.ButtonSmall)) page = Page.Saves;
+        if (UI.Btn(new Rect(x + 240 * s, by, 220 * s, 56 * s), Loc.T("VAZGEÇ", "CANCEL"), UI.ButtonSmall)) page = Page.Saves;
     }
 
     static string SuggestName()
     {
         for (int i = 1; i < 100; i++)
         {
-            string n = "Kayıt " + i;
+            string n = Loc.T("Kayıt ", "Save ") + i;
             if (!SaveSystem.Exists(n)) return n;
         }
-        return "Kayıt";
+        return Loc.T("Kayıt", "Save");
     }
 
     /// <summary>Oyundan çıkar. Unity editöründe Application.Quit çalışmadığı için Play modunu durdurur.</summary>

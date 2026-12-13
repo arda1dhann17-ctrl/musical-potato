@@ -5,17 +5,18 @@ public class Supply : Pickup
 {
     public const int VariantCount = 4;
     static readonly string[] Names = { "Tahıl çuvalı", "Erzak sandığı", "Turşu kavanozları", "Odun demeti" };
+    static readonly string[] NamesEn = { "Grain sack", "Supply crate", "Pickle jars", "Bundle of firewood" };
 
     public int amount = 1;
     public int variant;
 
-    public override string Prompt => $"[E] {Names[Mathf.Clamp(variant, 0, Names.Length - 1)]} al  (+{amount} erzak)";
+    public override string Prompt => Loc.T($"[E] {Names[Mathf.Clamp(variant, 0, Names.Length - 1)]} al  (+{amount} erzak)", $"[E] Take {NamesEn[Mathf.Clamp(variant, 0, NamesEn.Length - 1)]}  (+{amount} supplies)");
 
     protected override bool Collect(PlayerController player)
     {
         GameManager.Instance.AddSupplies(amount);
         AudioManager.Play2D("topla", 0.8f);
-        GameHUD.Toast($"+{amount} erzak");
+        GameHUD.Toast(Loc.T($"+{amount} erzak", $"+{amount} supplies"));
         return true;
     }
 

@@ -816,7 +816,10 @@ public static class WorldBuilder
     static void MarkStatic(Transform t)
     {
         if (t.GetComponent<Spinner>() || t.GetComponent<Sway>() || t.GetComponent<Pickup>()) return;
-        GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+        // Dile göre dokusu değişen tabelalar birleştirilmesin
+        var flags = t.GetComponent<LocalizedSign>() != null ? StaticEditorFlags.OccludeeStatic
+                  : StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic;
+        GameObjectUtility.SetStaticEditorFlags(t.gameObject, flags);
         foreach (Transform c in t) MarkStatic(c);
     }
 }

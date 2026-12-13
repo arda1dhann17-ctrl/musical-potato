@@ -128,12 +128,12 @@ public class TouchControls : MonoBehaviour
         float w = Screen.width, h = Screen.height;
         switch (b)
         {
-            case Button.Interact: c = new Vector2(w - 190 * s, h - 200 * s); r = 95 * s; label = "ETKİLEŞ"; break;
-            case Button.Flash: c = new Vector2(w - 400 * s, h - 125 * s); r = 70 * s; label = "FENER"; break;
-            case Button.Run: c = new Vector2(w - 150 * s, h - 420 * s); r = 72 * s; label = "KOŞ"; break;
-            case Button.Crouch: c = new Vector2(w - 365 * s, h - 335 * s); r = 62 * s; label = "ÇÖMEL"; break;
-            case Button.Use: c = new Vector2(w - 590 * s, h - 105 * s); r = 60 * s; label = "KULLAN"; break;
-            case Button.Next: c = new Vector2(w - 570 * s, h - 255 * s); r = 52 * s; label = "EŞYA"; break;
+            case Button.Interact: c = new Vector2(w - 190 * s, h - 200 * s); r = 95 * s; label = Loc.T("ETKİLEŞ", "ACT"); break;
+            case Button.Flash: c = new Vector2(w - 400 * s, h - 125 * s); r = 70 * s; label = Loc.T("FENER", "LIGHT"); break;
+            case Button.Run: c = new Vector2(w - 150 * s, h - 420 * s); r = 72 * s; label = Loc.T("KOŞ", "RUN"); break;
+            case Button.Crouch: c = new Vector2(w - 365 * s, h - 335 * s); r = 62 * s; label = Loc.T("ÇÖMEL", "CROUCH"); break;
+            case Button.Use: c = new Vector2(w - 590 * s, h - 105 * s); r = 60 * s; label = Loc.T("KULLAN", "USE"); break;
+            case Button.Next: c = new Vector2(w - 570 * s, h - 255 * s); r = 52 * s; label = Loc.T("EŞYA", "ITEM"); break;
             default: c = new Vector2(w / 2f + 330 * s, 46 * s); r = 40 * s; label = "II"; break;
         }
     }
@@ -161,7 +161,7 @@ public class TouchControls : MonoBehaviour
         if (h > w && GameFlow.State != FlowState.MainMenu)
         {
             UI.Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, 0.92f));
-            GUI.Label(new Rect(0, h * 0.4f, w, 200 * s), "Telefonu yan çevir", new GUIStyle(UI.LabelCenter) { fontSize = (int)(48 * s) });
+            GUI.Label(new Rect(0, h * 0.4f, w, 200 * s), Loc.T("Telefonu yan çevir", "Turn your phone sideways"), new GUIStyle(UI.LabelCenter) { fontSize = (int)(48 * s) });
             return;
         }
         if (!On) return;

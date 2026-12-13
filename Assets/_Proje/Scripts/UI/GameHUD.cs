@@ -40,7 +40,8 @@ public class GameHUD : MonoBehaviour
         var p = GameFlow.Instance != null && GameFlow.Instance.player ? GameFlow.Instance.player.transform.position : Vector3.zero;
         var d = worldPos - p;
         float ang = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-        string[] names = { "kuzey", "kuzeydoğu", "doğu", "güneydoğu", "güney", "güneybatı", "batı", "kuzeybatı" };
+        string[] names = Loc.En ? new[] { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" }
+                                 : new[] { "kuzey", "kuzeydoğu", "doğu", "güneydoğu", "güney", "güneybatı", "batı", "kuzeybatı" };
         int i = Mathf.RoundToInt(((ang + 360f) % 360f) / 45f) % 8;
         return names[i];
     }
@@ -71,9 +72,9 @@ public class GameHUD : MonoBehaviour
         // Çimenlikte saklanma
         if (player.InTallGrass)
         {
-            string t = player.HiddenInGrass ? "<color=#9fc07a>SAKLANIYORSUN</color>"
-                     : player.Crouching ? "Fenerin açık, seni görebilirler (F)"
-                     : "Uzun çimenlik: çömel (C) ve saklan";
+            string t = player.HiddenInGrass ? "<color=#9fc07a>" + Loc.T("SAKLANIYORSUN", "HIDDEN") + "</color>"
+                     : player.Crouching ? Loc.T("Fenerin açık, seni görebilirler (F)", "Your flashlight is on, they can see you (F)")
+                     : Loc.T("Uzun çimenlik: çömel (C) ve saklan", "Tall grass: crouch (C) to hide");
             UI.Shadowed(new Rect(0, h - 210 * s, w, 34 * s), t, UI.LabelCenter, 2f);
         }
 
@@ -110,8 +111,8 @@ public class GameHUD : MonoBehaviour
             var r = touch ? new Rect(30 * s, 300 * s, 520 * s, 230 * s) : new Rect(w - 520 * s, h - 330 * s, 500 * s, 230 * s);
             UI.Panel(r);
             GUI.Label(new Rect(r.x + 20 * s, r.y + 12 * s, r.width - 40 * s, r.height - 20 * s), touch
-                ? "<b>KONTROLLER</b>\nSol alt: parmakla yürü\nSağda kaydır: etrafa bak\nETKİLEŞ: al / onar · FENER\nEŞYA: seç · KULLAN · II: duraklat"
-                : "<b>KONTROLLER</b>\nWASD yürü · Shift koş · C çömel (çimenlikte saklanır)\nE etkileşim · F fener\n1-9 / tekerlek eşya seç · Q kullan\nEsc duraklat", UI.LabelSmall);
+                ? Loc.T("<b>KONTROLLER</b>\nSol alt: parmakla yürü\nSağda kaydır: etrafa bak\nETKİLEŞ: al / onar · FENER\nEŞYA: seç · KULLAN · II: duraklat", "<b>CONTROLS</b>\nBottom left: drag to walk\nSwipe right side: look around\nACT: take / repair · LIGHT\nITEM: select · USE · II: pause")
+                : Loc.T("<b>KONTROLLER</b>\nWASD yürü · Shift koş · C çömel (çimenlikte saklanır)\nE etkileşim · F fener\n1-9 / tekerlek eşya seç · Q kullan\nEsc duraklat", "<b>CONTROLS</b>\nWASD walk · Shift run · C crouch (hide in tall grass)\nE interact · F flashlight\n1-9 / wheel select item · Q use\nEsc pause"), UI.LabelSmall);
         }
     }
 
@@ -125,21 +126,21 @@ public class GameHUD : MonoBehaviour
         UI.Shadowed(new Rect(x, y - 8 * s, 400 * s, 50 * s), hearts, heart, 2f);
         y += 50 * s;
 
-        UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"Erzak  <b>{gm.Supplies}</b>", UI.Label, 2f);
+        UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"{Loc.T("Erzak", "Supplies")}  <b>{gm.Supplies}</b>", UI.Label, 2f);
         y += 40 * s;
-        UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"<color=#e0b84a>Akçe</color>  <b>{gm.Coins}</b>", UI.Label, 2f);
+        UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"<color=#e0b84a>{Loc.T("Akçe", "Coins")}</color>  <b>{gm.Coins}</b>", UI.Label, 2f);
         y += 44 * s;
 
         // Pil
         float b = gm.Battery / 100f;
         var bc = Color.Lerp(new Color(0.8f, 0.15f, 0.1f), new Color(0.75f, 0.7f, 0.35f), b * 2f);
-        GUI.Label(new Rect(x, y - 6 * s, 140 * s, 30 * s), player.FlashlightOn ? "Fener" : "Fener (kapalı)", UI.LabelSmall);
+        GUI.Label(new Rect(x, y - 6 * s, 140 * s, 30 * s), player.FlashlightOn ? Loc.T("Fener", "Light") : Loc.T("Fener (kapalı)", "Light (off)"), UI.LabelSmall);
         UI.Bar(new Rect(x + 150 * s, y, 180 * s, 16 * s), b, bc);
         y += 28 * s;
 
         if (player.Stamina01 < 0.999f)
         {
-            GUI.Label(new Rect(x, y - 6 * s, 140 * s, 30 * s), "Nefes", UI.LabelSmall);
+            GUI.Label(new Rect(x, y - 6 * s, 140 * s, 30 * s), Loc.T("Nefes", "Breath"), UI.LabelSmall);
             UI.Bar(new Rect(x + 150 * s, y, 180 * s, 12 * s), player.Stamina01, new Color(0.6f, 0.65f, 0.7f));
         }
     }
@@ -149,7 +150,7 @@ public class GameHUD : MonoBehaviour
         float yaw = player.transform.eulerAngles.y;
         var r = new Rect(w / 2 - 260 * s, 24 * s, 520 * s, 44 * s);
         UI.Fill(r, new Color(0f, 0f, 0f, 0.35f));
-        string[] marks = { "K", "KD", "D", "GD", "G", "GB", "B", "KB" };
+        string[] marks = Loc.En ? new[] { "N", "NE", "E", "SE", "S", "SW", "W", "NW" } : new[] { "K", "KD", "D", "GD", "G", "GB", "B", "KB" };
         for (int i = 0; i < 8; i++)
         {
             float delta = Mathf.DeltaAngle(yaw, i * 45f);
@@ -158,7 +159,7 @@ public class GameHUD : MonoBehaviour
             var st = i % 2 == 0 ? UI.LabelCenter : UI.LabelSmall;
             var col = st.normal.textColor;
             st.normal.textColor = new Color(col.r, col.g, col.b, 1f - Mathf.Abs(delta) / 95f);
-            GUI.Label(new Rect(x - 40 * s, r.y + 2 * s, 80 * s, 40 * s), i == 0 ? "<color=#c8463a>K</color>" : marks[i], new GUIStyle(st) { alignment = TextAnchor.MiddleCenter });
+            GUI.Label(new Rect(x - 40 * s, r.y + 2 * s, 80 * s, 40 * s), i == 0 ? "<color=#c8463a>" + marks[0] + "</color>" : marks[i], new GUIStyle(st) { alignment = TextAnchor.MiddleCenter });
             st.normal.textColor = col;
         }
         UI.Fill(new Rect(w / 2 - 1, r.yMax - 8 * s, 2, 8 * s), UI.Bone);
@@ -174,15 +175,15 @@ public class GameHUD : MonoBehaviour
             float d = Vector3.Distance(st.transform.position, player.transform.position);
             if (d < best) { best = d; next = st; }
         }
-        string text = $"<b>KÖYÜ ONAR  {gm.CompletedUpgrades}/{gm.TotalUpgrades}</b>";
+        string text = $"<b>{Loc.T("KÖYÜ ONAR", "REPAIR THE VILLAGE")}  {gm.CompletedUpgrades}/{gm.TotalUpgrades}</b>";
         if (next != null)
-            text += $"\nEn yakın: {next.displayName} ({Direction(next.transform.position)}, {Mathf.RoundToInt(best)} m)\n<size={(int)(18 * s)}>Gerekli: {NeedText(next)}</size>";
+            text += $"\n{Loc.T("En yakın", "Nearest")}: {next.DisplayName} ({Direction(next.transform.position)}, {Mathf.RoundToInt(best)} m)\n<size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(next)}</size>";
         UI.Shadowed(new Rect(w - 640 * s, 24 * s, 610 * s, 140 * s), text, UI.LabelRight, 2f);
     }
 
     static string NeedText(UpgradeStation st)
     {
-        var parts = new List<string> { $"{st.requiredSupplies} erzak" };
+        var parts = new List<string> { $"{st.requiredSupplies} {Loc.T("erzak", "supplies")}" };
         foreach (var r in st.requiredItems) parts.Add($"{r.count} {ItemDB.Get(r.item).name.ToLower()}");
         foreach (var t in st.requiredTools) parts.Add(ItemDB.Get(t).name.ToLower());
         return string.Join(", ", parts);
@@ -212,6 +213,6 @@ public class GameHUD : MonoBehaviour
             if (i < 9) GUI.Label(new Rect(r.x + 5 * s, r.y + 2 * s, 20 * s, 20 * s), (i + 1).ToString(), key);
         }
         var selInfo = ItemDB.Get(owned[Mathf.Clamp(player.SelectedSlot, 0, owned.Count - 1)]);
-        UI.Shadowed(new Rect(0, y - 40 * s, w, 34 * s), selInfo.name + (selInfo.usable ? "   [Q] kullan" : ""), UI.LabelCenter, 2f);
+        UI.Shadowed(new Rect(0, y - 40 * s, w, 34 * s), selInfo.name + (selInfo.usable ? Loc.T("   [Q] kullan", "   [Q] use") : ""), UI.LabelCenter, 2f);
     }
 }

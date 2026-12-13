@@ -5,13 +5,13 @@ public class CoinPouch : Pickup
 {
     public int amount = 4;
 
-    public override string Prompt => $"[E] Akçe kesesi al  (+{amount} akçe)";
+    public override string Prompt => Loc.T($"[E] Akçe kesesi al  (+{amount} akçe)", $"[E] Take coin pouch  (+{amount} coins)");
 
     protected override bool Collect(PlayerController player)
     {
         GameManager.Instance.AddCoins(amount);
         AudioManager.Play2D("para", 0.8f);
-        GameHUD.Toast($"+{amount} akçe");
+        GameHUD.Toast(Loc.T($"+{amount} akçe", $"+{amount} coins"));
         return true;
     }
 

@@ -6,13 +6,13 @@ public class ItemPickup : Pickup
     public ItemType item;
     public int count = 1;
 
-    public override string Prompt => $"[E] {ItemDB.Get(item).name} al" + (count > 1 ? $" (x{count})" : "");
+    public override string Prompt => Loc.T($"[E] {ItemDB.Get(item).name} al", $"[E] Take {ItemDB.Get(item).name}") + (count > 1 ? $" (x{count})" : "");
 
     protected override bool Collect(PlayerController player)
     {
         GameManager.Instance.AddItem(item, count);
         AudioManager.Play2D("topla", 0.8f, 1.3f);
-        GameHUD.Toast($"{ItemDB.Get(item).name} bulundu");
+        GameHUD.Toast(Loc.T($"{ItemDB.Get(item).name} bulundu", $"Found {ItemDB.Get(item).name}"));
         return true;
     }
 

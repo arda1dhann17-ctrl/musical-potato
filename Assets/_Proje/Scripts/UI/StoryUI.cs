@@ -28,8 +28,9 @@ public class StoryUI : MonoBehaviour
     public void Begin(Action done)
     {
         onDone = done;
-        var asset = Resources.Load<TextAsset>("Hikaye/hikaye");
-        string text = asset != null ? asset.text : "Hikâye dosyası bulunamadı.";
+        var asset = Loc.En ? Resources.Load<TextAsset>("Hikaye/hikaye_en") : null;
+        if (asset == null) asset = Resources.Load<TextAsset>("Hikaye/hikaye");
+        string text = asset != null ? asset.text : Loc.T("Hikâye dosyası bulunamadı.", "Story file not found.");
         pages = text.Replace("\r", "").Split(new[] { "\n---\n" }, StringSplitOptions.RemoveEmptyEntries);
         page = 0;
         shown = 0f;
@@ -87,6 +88,6 @@ public class StoryUI : MonoBehaviour
         GUI.Label(new Rect(w * 0.18f, h * 0.2f, w * 0.64f, h * 0.55f), full.Substring(0, n), textStyle);
         textStyle.normal.textColor = col;
 
-        GUI.Label(new Rect(0, h - 90 * s, w, 40 * s), $"{page + 1} / {pages.Length}        Devam: Boşluk / Tık        Geç: Esc", hintStyle);
+        GUI.Label(new Rect(0, h - 90 * s, w, 40 * s), $"{page + 1} / {pages.Length}        " + Loc.T("Devam: Boşluk / Tık        Geç: Esc", "Continue: Space / Click        Skip: Esc"), hintStyle);
     }
 }
