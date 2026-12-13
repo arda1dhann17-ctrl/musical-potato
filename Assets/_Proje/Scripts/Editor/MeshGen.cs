@@ -129,6 +129,49 @@ public static class MeshGen
     }
 
     /// <summary>Kaydedilmiş bir şekli sahneye ekler.</summary>
+    /// <summary>
+    /// Uzun çimen öbeği: çift yüzlü ince yapraklar. Her yaprak zemine oturur (ground: dünya x,z -> y).
+    /// </summary>
+    public static Mesh GrassPatch(string name, Vector3 center, float radius, int seed, System.Func<float, float, float> ground)
+    {
+        var rnd = new System.Random(seed);
+        float R() => (float)rnd.NextDouble();
+        int blades = Mathf.RoundToInt(radius * radius * 42f);
+        var verts = new List<Vector3>();
+        var tris = new List<int>();
+        for (int i = 0; i < blades; i++)
+        {
+            float a = R() * Mathf.PI * 2f;
+            float r = Mathf.Sqrt(R()) * radius;
+            var basePos = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+            basePos.y = ground(center.x + basePos.x, center.z + basePos.z) - center.y - 0.05f;
+            float edge = 1f - Mathf.Clamp01((r / radius - 0.7f) / 0.3f) * 0.45f; // kenarda daha kısa
+            float h = (0.95f + R() * 0.6f) * edge;
+            float w = 0.06f + R() * 0.07f;
+            float yaw = R() * Mathf.PI * 2f;
+            var right = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw)) * (w * 0.5f);
+            var lean = new Vector3(R() - 0.5f, 0f, R() - 0.5f) * (h * 0.7f);
+            var tip = basePos + Vector3.up * h + lean;
+            var mid = basePos + Vector3.up * (h * 0.5f) + lean * 0.3f;
+            // Ön yüz
+            int v = verts.Count;
+            verts.Add(basePos - right); verts.Add(basePos + right);
+            verts.Add(mid - right * 0.6f); verts.Add(mid + right * 0.6f); verts.Add(tip);
+            tris.AddRange(new[] { v, v + 2, v + 1, v + 1, v + 2, v + 3, v + 2, v + 4, v + 3 });
+            // Arka yüz
+            v = verts.Count;
+            verts.Add(basePos - right); verts.Add(basePos + right);
+            verts.Add(mid - right * 0.6f); verts.Add(mid + right * 0.6f); verts.Add(tip);
+            tris.AddRange(new[] { v, v + 1, v + 2, v + 1, v + 3, v + 2, v + 2, v + 3, v + 4 });
+        }
+        var mesh = new Mesh { name = name };
+        mesh.SetVertices(verts);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return SaveMesh(name, mesh);
+    }
+
     public static GameObject Place(Transform parent, Mesh mesh, Vector3 pos, Vector3 scale, Vector3 euler, Material mat, bool collider = false, string name = null)
     {
         var go = new GameObject(name ?? mesh.name);

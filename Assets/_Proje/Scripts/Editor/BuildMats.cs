@@ -9,7 +9,7 @@ public class BuildMats
 
     public Material plaster, plasterDirty, timber, wood, darkWood, roof, roofRed, thatch, stone, darkStone, cobble,
         metal, rust, glass, windowLit, windowStained, cloth, clothWhite, rope, hay, leaves, pine, bark, deadWood,
-        gold, leather, food, barnRed, tombstone, moss, soil, paper, candle, lanternLit, water, ash,
+        gold, leather, food, tallGrass, barnRed, tombstone, moss, soil, paper, candle, lanternLit, water, ash,
         monsterSkin, monsterBone, monsterTeeth, monsterMouth, monsterEye, monsterCloth, monsterSocket, shopkeeper, skin;
 
     public BuildMats()
@@ -42,6 +42,7 @@ public class BuildMats
         pine = Make("Çam", new Color(0.04f, 0.08f, 0.05f), 0.05f);
         bark = Make("Ağaç Kabuğu", new Color(0.15f, 0.11f, 0.08f), 0.05f);
         deadWood = Make("Kuru Ağaç", new Color(0.22f, 0.2f, 0.18f), 0.05f);
+        tallGrass = Make("Uzun Çimen", new Color(0.12f, 0.15f, 0.07f), 0.04f);
         gold = Make("Altın", new Color(0.8f, 0.6f, 0.2f), 0.75f, 0.9f);
         leather = Make("Deri", new Color(0.28f, 0.17f, 0.1f), 0.3f);
         food = Make("Yiyecek", new Color(0.6f, 0.42f, 0.18f), 0.2f);

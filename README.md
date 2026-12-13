@@ -50,7 +50,8 @@ KOŞ (basılı tut), ÇÖMEL, EŞYA (sıradaki eşya), KULLAN, II (duraklat).
   durdurur: ışığı üstüne tutunca donar ve karanlığa çekilir, fenersiz bakarsan
   üstüne gelir. Kovalarken fenerini uzun süre tutarsan sendeler. **2 onarımdan
   sonra ışığa alışırlar:** fener artık onları durdurmaz; tütsü, tuzak ve ışıklı
-  güvenli yerler gerekir. Tuzaklar tek kullanımlık: kurulunca geri alınamaz,
+  güvenli yerler gerekir. **Saklanmak:** sadece uzun çimenlikte, çömelip feneri
+  kapatınca canavarlar seni göremez (çok yakındaysa yine yakalar). Tuzaklar tek kullanımlık: kurulunca geri alınamaz,
   canavarı yaralayıp kaçırır ve kırılır. Yakalarsa:
   jumpscare, 1 can ve erzaklarının bir kısmı gider. Her 3 onarımda bir yeni
   canavar gelir.

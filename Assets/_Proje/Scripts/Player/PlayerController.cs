@@ -37,6 +37,10 @@ public class PlayerController : MonoBehaviour
     public float Stamina01 { get; private set; } = 1f;
     public float Fear { get; private set; }
     public bool Crouching { get; private set; }
+    /// <summary>Uzun çimenliğin içinde mi?</summary>
+    public bool InTallGrass => TallGrass.At(transform.position) != null;
+    /// <summary>Çimenlikte çömelmiş ve feneri kapalı: canavarlar göremez.</summary>
+    public bool HiddenInGrass => Crouching && !FlashlightOn && InTallGrass;
     /// <summary>Canavarların seni duyabileceği mesafe.</summary>
     public float NoiseRadius { get; private set; }
     /// <summary>Jumpscare sırasında kontrol kapanır.</summary>

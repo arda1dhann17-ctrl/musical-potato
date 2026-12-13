@@ -68,6 +68,15 @@ public class GameHUD : MonoBehaviour
         DrawObjective(gm, player, s, w);
         DrawHotbar(gm, player, s, w, h);
 
+        // Çimenlikte saklanma
+        if (player.InTallGrass)
+        {
+            string t = player.HiddenInGrass ? "<color=#9fc07a>SAKLANIYORSUN</color>"
+                     : player.Crouching ? "Fenerin açık, seni görebilirler (F)"
+                     : "Uzun çimenlik: çömel (C) ve saklan";
+            UI.Shadowed(new Rect(0, h - 210 * s, w, 34 * s), t, UI.LabelCenter, 2f);
+        }
+
         // Nişangâh ve etkileşim yazısı
         bool hasTarget = player.CurrentTarget != null;
         float cs = hasTarget ? 8 * s : 4 * s;
@@ -102,7 +111,7 @@ public class GameHUD : MonoBehaviour
             UI.Panel(r);
             GUI.Label(new Rect(r.x + 20 * s, r.y + 12 * s, r.width - 40 * s, r.height - 20 * s), touch
                 ? "<b>KONTROLLER</b>\nSol alt: parmakla yürü\nSağda kaydır: etrafa bak\nETKİLEŞ: al / onar · FENER\nEŞYA: seç · KULLAN · II: duraklat"
-                : "<b>KONTROLLER</b>\nWASD yürü · Shift koş · C çömel\nE etkileşim · F fener\n1-9 / tekerlek eşya seç · Q kullan\nEsc duraklat", UI.LabelSmall);
+                : "<b>KONTROLLER</b>\nWASD yürü · Shift koş · C çömel (çimenlikte saklanır)\nE etkileşim · F fener\n1-9 / tekerlek eşya seç · Q kullan\nEsc duraklat", UI.LabelSmall);
         }
     }
 

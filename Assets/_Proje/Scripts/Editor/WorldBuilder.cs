@@ -64,6 +64,9 @@ public static class WorldBuilder
             Progress("Erzaklar ve akçeler", 0.55f);
             BuildPickups();
 
+            Progress("Uzun çimenlikler", 0.58f);
+            BuildTallGrass(village);
+
             Progress("Orman", 0.6f);
             BuildForest();
 
@@ -594,6 +597,40 @@ public static class WorldBuilder
             if (IsFree(p, size, 0.5f)) return p;
         }
         return null;
+    }
+
+    // ================= UZUN ÇİMENLİK =================
+
+    /// <summary>Çömelince saklanılabilen uzun çimen öbekleri.</summary>
+    static void BuildTallGrass(Transform parent)
+    {
+        var root = new GameObject("Uzun Çimenlikler").transform;
+        root.SetParent(parent, false);
+        var spots = new (Vector3 c, float r, int n)[]
+        {
+            (Vector3.zero, 45f, 4),                  // köy çevresi
+            (new Vector3(55f, 0, -15f), 30f, 4),     // çiftlik
+            (new Vector3(0, 0, 82f), 28f, 2),        // mezarlık
+            (new Vector3(-66f, 0, -40f), 20f, 2),    // kulübe
+            (new Vector3(0, 0, -75f), 25f, 2),       // güney yolu
+            (new Vector3(-45f, 0, 45f), 30f, 2),     // kuzeybatı
+            (new Vector3(55f, 0, 55f), 30f, 2),      // kuzeydoğu
+        };
+        int k = 0;
+        foreach (var z in spots)
+            for (int i = 0; i < z.n; i++)
+            {
+                float r = Random.Range(2.4f, 3.8f);
+                var p = FreeSpotNear(z.c, z.r, r);
+                if (p == null) continue;
+                var pos = OnTerrain(p.Value);
+                var mesh = MeshGen.GrassPatch("Cimen_" + k, pos, r, Seed + k * 31, Ground);
+                var go = MeshGen.Place(root, mesh, pos, Vector3.one, Vector3.zero, M.tallGrass, false, "Uzun Çimenlik " + (k + 1));
+                go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                go.AddComponent<TallGrass>().radius = r;
+                Occupy(p.Value, r);
+                k++;
+            }
     }
 
     // ================= ORMAN =================

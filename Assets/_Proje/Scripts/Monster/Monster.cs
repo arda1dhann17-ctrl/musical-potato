@@ -6,7 +6,7 @@ using UnityEngine;
 /// Başta sadece FENER ışığı onu durdurur: ışığı üstüne tutunca donar ve karanlığa çekilir,
 /// kovalarken uzun süre tutarsan sendeler. Fenersiz bakmak onu durdurmaz, aksine yaklaşır.
 /// Birkaç onarımdan sonra (GameManager.lightResistAfter) ışığa alışır: fener artık onu durdurmaz;
-/// tütsü, tuzak ve ışıklı güvenli yerler gerekir.
+/// tütsü, tuzak ve ışıklı güvenli yerler gerekir. Uzun çimenlikte çömelip fenerini kapatan oyuncuyu göremez.
 /// Sinsice yaklaşırken ayak sesi çıkarmaz. Işıklı güvenli bölgelere giremez.
 /// </summary>
 public class Monster : MonoBehaviour
@@ -89,7 +89,8 @@ public class Monster : MonoBehaviour
         bool resistant = GameManager.Instance != null && GameManager.Instance.MonstersLightResistant;
         bool lit = hunting && player.IsLighting(Chest);
         bool scaredByLight = lit && !resistant;
-        bool canSee = hunting && dist < (player.FlashlightOn ? sightRangeLit : sightRangeDark) && HasLineOfSight();
+        bool hidden = hunting && player.HiddenInGrass;
+        bool canSee = hunting && !hidden && dist < (player.FlashlightOn ? sightRangeLit : sightRangeDark) && HasLineOfSight();
         bool watched = hunting && dist < 32f && player.IsLookingAt(Chest) && HasLineOfSight();
 
         foreach (var trap in PlacedTrap.All.ToArray())
@@ -117,6 +118,7 @@ public class Monster : MonoBehaviour
                 speed = watched ? stalkSpeed * 1.25f : stalkSpeed;
                 target = watched ? player.transform.position : player.transform.position - player.transform.forward * 5f;
                 if (!hunting || dist > 40f) { SetState(State.Roam); PickRoamTarget(); }
+                else if (hidden) { Investigate(player.transform.position + RandomOffset(5f)); cooldown = 4f; }
                 else if (dist < chaseStartDistance) StartChase();
                 else if (scaredByLight) { litTimer = 0f; darkTimer = 0f; SetState(State.Watch); }
                 else if (lit && dist < 18f) StartChase(); // ışığa alışmış: fener onu kızdırır
@@ -149,6 +151,14 @@ public class Monster : MonoBehaviour
                     break;
                 }
                 if (SafeZone.At(player.transform.position, 1f) != null) { RetreatFar(); break; }
+                if (hidden && dist > 3.5f)
+                {
+                    // Çimenliğe saklandı: izini kaybeder, yakınlarda arar
+                    Investigate(player.transform.position + RandomOffset(6f));
+                    cooldown = 5f;
+                    GameHUD.Show("Çimenlerin arasında saklandın... Kıpırdama.", 3f);
+                    break;
+                }
                 if (dist > giveUpDistance) lostTimer += dt; else lostTimer = 0f;
                 if (lostTimer > 3f) { SetState(State.Roam); PickRoamTarget(); cooldown = 6f; }
                 if (dist < catchDistance) { Jumpscare.Instance.Begin(this); return; }
@@ -345,4 +355,10 @@ public class Monster : MonoBehaviour
     }
 
     static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+    static Vector3 RandomOffset(float r)
+    {
+        var c = Random.insideUnitCircle * r;
+        return new Vector3(c.x, 0f, c.y);
+    }
 }
