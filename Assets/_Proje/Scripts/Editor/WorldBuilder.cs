@@ -315,7 +315,7 @@ public static class WorldBuilder
         }
 
         var well = MakeStation(village, "kuyu", "Kuyu", OnTerrain(Vector3.zero), 0f, 3,
-            new[] { Req(ItemType.Halat, 1) }, null, 6, 6f, new Vector3(0, 1f, 0), new Vector3(3f, 2f, 3f));
+            new[] { Req(ItemType.Halat, 1) }, null, 3, 6f, new Vector3(0, 1f, 0), new Vector3(3f, 2f, 3f));
         PropFactory.WellBroken(well.brokenVisual.transform);
         PropFactory.WellFixed(well.fixedVisual.transform);
         Occupy(Vector3.zero, 3f);
@@ -332,9 +332,9 @@ public static class WorldBuilder
             new[] { "ŞAPEL", "DEĞİRMEN", "ORMAN" }, new[] { 0f, 100f, 250f });
 
         // Fener direkleri
-        LampStation(village, "fener_meydan", "Meydan feneri", new Vector3(7.5f, 0, 6.5f), 6);
-        LampStation(village, "fener_guney", "Güney yolu feneri", new Vector3(2.2f, 0, -44f), 8);
-        LampStation(village, "fener_sapel", "Şapel yolu feneri", new Vector3(2.2f, 0, 44f), 8);
+        LampStation(village, "fener_meydan", "Meydan feneri", new Vector3(7.5f, 0, 6.5f), 3);
+        LampStation(village, "fener_guney", "Güney yolu feneri", new Vector3(2.2f, 0, -44f), 4);
+        LampStation(village, "fener_sapel", "Şapel yolu feneri", new Vector3(2.2f, 0, 44f), 4);
 
         // Dükkân
         var shopPos = OnTerrainMin(new Vector3(-16f, 0, -5f), 4f);
@@ -419,7 +419,7 @@ public static class WorldBuilder
     {
         var o = new PropFactory.HouseOptions { width = 6f, depth = 6.5f, wallHeight = 3f, roofHeight = 2.2f, lit = true, redRoof = true };
         var st = MakeStation(parent, id, name, OnTerrainMin(pos, 4f), FaceCenter(pos), 5,
-            new[] { Req(ItemType.Civi, 6) }, new[] { ItemType.Cekic }, 10, 8f, new Vector3(0, 1.5f, 0f), new Vector3(7.6f, 3f, 8.2f));
+            new[] { Req(ItemType.Civi, 6) }, new[] { ItemType.Cekic }, 5, 8f, new Vector3(0, 1.5f, 0f), new Vector3(7.6f, 3f, 8.2f));
         PropFactory.RuinedHouse(st.brokenVisual.transform, o);
         PropFactory.BuildHouseBody(st.fixedVisual.transform, o);
         Occupy(pos, 5.5f);
@@ -431,7 +431,7 @@ public static class WorldBuilder
     {
         var center = new Vector3(0, 0, 82f);
         var st = MakeStation(village, "sapel", "Şapel çanı", OnTerrainMin(center, 6f), 180f, 6,
-            new[] { Req(ItemType.Halat, 1), Req(ItemType.Civi, 4) }, new[] { ItemType.Cekic }, 15, 14f,
+            new[] { Req(ItemType.Halat, 1), Req(ItemType.Civi, 4) }, new[] { ItemType.Cekic }, 8, 14f,
             new Vector3(0, 2f, 8.5f), new Vector3(4f, 4f, 2f));
         PropFactory.Chapel(st.transform);
         PropFactory.BellBroken(st.brokenVisual.transform);
@@ -472,7 +472,7 @@ public static class WorldBuilder
     {
         var mill = new Vector3(66f, 0, -27f);
         var st = MakeStation(village, "degirmen", "Değirmen", OnTerrainMin(mill, 3.4f), FaceCenter(mill) + 40f, 6,
-            new[] { Req(ItemType.TamirCantasi, 1), Req(ItemType.Civi, 4) }, new[] { ItemType.Cekic }, 12, 11f,
+            new[] { Req(ItemType.TamirCantasi, 1), Req(ItemType.Civi, 4) }, new[] { ItemType.Cekic }, 6, 11f,
             new Vector3(0, 2f, 0f), new Vector3(8.4f, 4f, 8.4f));
         PropFactory.WindmillBase(st.transform);
         PropFactory.WindmillSails(st.brokenVisual.transform, false);
@@ -556,11 +556,14 @@ public static class WorldBuilder
             }
 
         // Akçe keseleri
-        for (int i = 0; i < 32; i++)
+        // Az ve dağınık: köy merkezinde sadece birkaç tane, gerisi uzak ve tehlikeli yerlerde.
+        for (int i = 0; i < 14; i++)
         {
-            var p = FreeSpotNear(Vector3.zero, i < 12 ? 40f : 100f, 0.5f);
+            var p = FreeSpotNear(Vector3.zero, i < 3 ? 40f : 105f, 0.5f);
+            for (int k = 0; i >= 3 && k < 15 && p != null && p.Value.magnitude < 45f; k++)
+                p = FreeSpotNear(Vector3.zero, 105f, 0.5f);
             if (p == null) continue;
-            CoinPouch.Create(OnTerrain(p.Value), Random.Range(3, 7), NextId("akce_"), parent, pm);
+            CoinPouch.Create(OnTerrain(p.Value), Random.Range(1, 4), NextId("akce_"), parent, pm);
             Occupy(p.Value, 0.8f);
         }
 

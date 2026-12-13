@@ -42,9 +42,12 @@ korkutup ilerlemeni zorlaştırıyor. Ayrıntılar: [docs/oyun-fikri.md](docs/oy
 - **Dükkân (Yaşlı Hüsnü):** tuzak, tuzak ip, el feneri, pil, tamir çantası,
   çivi, çekiç, halat, tütsü, ilk yardım. Erzak da satabilirsin.
 - **Canavarlar:** karanlıkta dolaşır, koşarsan seni duyar, arkandan sinsice
-  yaklaşır. Ona bakınca donar ve karanlığa çekilir; çok yaklaşırsa saldırır.
-  Fenerini uzun süre tutarsan sendeler. Yakalarsa: jumpscare, 1 can ve
-  erzaklarının bir kısmı gider. Her 3 onarımda bir yeni canavar gelir.
+  yaklaşır (sinsice gelirken ayak sesi çıkarmaz). Sadece fener ışığı onu
+  durdurur: ışığı üstüne tutunca donar ve karanlığa çekilir, fenersiz bakarsan
+  üstüne gelir. Kovalarken fenerini uzun süre tutarsan sendeler. Yakalarsa:
+  jumpscare, 1 can ve erzaklarının bir kısmı gider. Her 3 onarımda bir yeni
+  canavar gelir.
+- **Ölüm:** canın biterse kayıt silinir ve oyun hikâyeden, en baştan başlar.
 
 ## Klasörler
 ```

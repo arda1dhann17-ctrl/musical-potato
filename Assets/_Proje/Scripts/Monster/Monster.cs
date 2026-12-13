@@ -3,8 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// Köyün canavarı. Karanlıkta dolaşır, sesleri duyar, arkandan sinsice yaklaşır.
-/// Ona bakınca donar ve karanlığa çekilir; çok yaklaşırsa saldırır.
-/// Fenerle uzun süre üstüne tutarsan sendeler ve kaçar. Işıklı güvenli bölgelere giremez.
+/// Sadece FENER ışığı onu durdurur: ışığı üstüne tutunca donar ve karanlığa çekilir,
+/// kovalarken uzun süre tutarsan sendeler. Fenersiz bakmak onu durdurmaz, aksine yaklaşır.
+/// Sinsice yaklaşırken ayak sesi çıkarmaz. Işıklı güvenli bölgelere giremez.
 /// </summary>
 public class Monster : MonoBehaviour
 {
@@ -36,7 +37,7 @@ public class Monster : MonoBehaviour
     State state = State.Roam;
     PlayerController player;
     Vector3 target;
-    float stateTimer, exposure, lostTimer, cooldown, stepTimer, howlTimer, avoidTimer;
+    float stateTimer, exposure, lostTimer, cooldown, stepTimer, howlTimer, avoidTimer, litTimer, darkTimer;
     int avoidSign = 1;
     AudioSource breath;
     static float stingerCooldown;
@@ -57,7 +58,7 @@ public class Monster : MonoBehaviour
         player = GameFlow.Instance != null ? GameFlow.Instance.player : FindAnyObjectByType<PlayerController>();
         breath = GetComponent<AudioSource>();
         if (breath == null) breath = gameObject.AddComponent<AudioSource>();
-        AudioManager.Setup3D(breath, 16f);
+        AudioManager.Setup3D(breath, 10f);
         breath.clip = AudioManager.Clip("nefes");
         breath.loop = true;
         breath.volume = 0.4f;
@@ -104,22 +105,27 @@ public class Monster : MonoBehaviour
                 if (!hunting) break;
                 if (cooldown <= 0f && dist < player.NoiseRadius) { Investigate(player.transform.position); }
                 if (cooldown <= 0f && canSee && dist < chaseStartDistance) StartChase();
-                else if (cooldown <= 0f && canSee && !watched && dist < 30f) SetState(State.Stalk);
+                else if (cooldown <= 0f && canSee && !lit && dist < 30f) SetState(State.Stalk);
                 break;
 
             case State.Stalk:
-                speed = stalkSpeed;
-                // Oyuncunun arkasına dolanmaya çalışır
-                target = player.transform.position - player.transform.forward * 5f;
+                // Fenersiz bakılırsa durmaz: doğrudan üstüne yürür. Yoksa arkana dolanmaya çalışır.
+                speed = watched ? stalkSpeed * 1.25f : stalkSpeed;
+                target = watched ? player.transform.position : player.transform.position - player.transform.forward * 5f;
                 if (!hunting || dist > 40f) { SetState(State.Roam); PickRoamTarget(); }
                 else if (dist < chaseStartDistance) StartChase();
-                else if (watched) SetState(State.Watch);
+                else if (lit) { litTimer = 0f; darkTimer = 0f; SetState(State.Watch); }
                 break;
 
             case State.Watch:
-                speed = 0f; // Bakışlarını dikip donar
+                speed = 0f; // Fener ışığında donar
+                if (lit) { litTimer += dt; darkTimer = 0f; } else darkTimer += dt;
                 if (dist < 6f) StartChase();
-                else if (stateTimer > 1.3f || lit) RetreatFar();
+                else if (litTimer > 1.3f) RetreatFar();               // ışıkta yeterince kaldı: kaçar
+                else if (darkTimer > 0.6f)                            // ışık çekildi: kaldığı yerden devam
+                {
+                    if (dist < 14f) StartChase(); else SetState(State.Stalk);
+                }
                 break;
 
             case State.Chase:
@@ -146,7 +152,7 @@ public class Monster : MonoBehaviour
             case State.Retreat:
                 speed = retreatSpeed;
                 target = transform.position - toPlayer.normalized * 10f;
-                if (stateTimer > 3f && (!hunting || !watched))
+                if (stateTimer > 3f && (!hunting || !lit))
                 {
                     TeleportFar();
                     SetState(State.Roam);
@@ -307,16 +313,20 @@ public class Monster : MonoBehaviour
 
     void UpdateAudio(float speed, float dist, bool hunting)
     {
-        float targetVol = state == State.Chase ? 1f : state == State.Stalk || state == State.Watch ? 0.75f : 0.4f;
+        // Sinsice yaklaşırken nefesini tutar; nefesi ancak çok yakından duyulur.
+        float targetVol = state == State.Chase ? 0.9f : state == State.Stalk || state == State.Watch ? 0.12f : 0.25f;
         breath.volume = Mathf.MoveTowards(breath.volume, targetVol, Time.deltaTime);
 
-        if (speed > 0.2f)
+        // Ayak sesleri: Stalk sırasında hiç yok, dolaşırken kısık ve kısa menzilli, kovalarken yüksek.
+        if (speed > 0.2f && state != State.Stalk && state != State.Retreat)
         {
             stepTimer -= Time.deltaTime * speed;
             if (stepTimer <= 0f)
             {
                 stepTimer = 1.6f;
-                AudioManager.PlayAt("canavar_adim", transform.position, state == State.Chase ? 1f : 0.6f, 28f, Random.Range(0.8f, 1.05f));
+                bool chase = state == State.Chase;
+                if (chase || Random.value < 0.6f)
+                    AudioManager.PlayAt("canavar_adim", transform.position, chase ? 0.85f : 0.25f, chase ? 20f : 11f, Random.Range(0.8f, 1.05f));
             }
         }
 

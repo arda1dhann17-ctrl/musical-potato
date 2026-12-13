@@ -16,8 +16,10 @@ dolaşan canavarlar hem korkutur hem de ilerlemeyi zorlaştırır.
 ## Canavar
 - Uzun, kambur, kemikleri çıkık, karanlıkta neredeyse görünmez.
 - Sesleri duyar (koşmak uzaktan duyulur, çömelmek sessizdir).
-- Arkandan sinsice yaklaşır; bakınca donar ve karanlığa çekilir.
-- Fener ışığı onu yavaşlatır, uzun tutunca sendeletir.
+- Arkandan sinsice ve sessizce yaklaşır; ayak sesleri ancak dolaşırken ve kovalarken duyulur.
+- Sadece fener ışığı onu durdurur: ışıkta donar ve karanlığa çekilir. Fenersiz bakarsan üstüne gelir.
+- Kovalarken fener ışığı onu yavaşlatır, uzun tutunca sendeletir.
+- Canın biterse kayıt silinir, oyun en baştan başlar.
 - Yakalarsa jumpscare: yüzü ekrana gelir, çığlık; 1 can gider.
 
 ## Açık sorular (geri bildirim bekleniyor)

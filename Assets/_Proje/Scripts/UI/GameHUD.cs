@@ -115,7 +115,7 @@ public class GameHUD : MonoBehaviour
         y += 50 * s;
 
         UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"Erzak  <b>{gm.Supplies}</b>", UI.Label, 2f);
-        y += 34 * s;
+        y += 40 * s;
         UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"<color=#e0b84a>Akçe</color>  <b>{gm.Coins}</b>", UI.Label, 2f);
         y += 44 * s;
 

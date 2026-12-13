@@ -54,11 +54,11 @@ public class OverlayUI : MonoBehaviour
     {
         var title = new GUIStyle(UI.Title) { alignment = TextAnchor.MiddleCenter, fontSize = (int)(96 * s) };
         UI.Shadowed(new Rect(0, h * 0.22f, w, 140 * s), "KARANLIK SENİ ALDI", title, 4f);
-        GUI.Label(new Rect(0, h * 0.22f + 140 * s, w, 50 * s), "Köy bu gece de sessizliğe gömüldü.", new GUIStyle(UI.Subtitle) { alignment = TextAnchor.MiddleCenter });
+        GUI.Label(new Rect(0, h * 0.22f + 140 * s, w, 50 * s), "Köy bu gece de sessizliğe gömüldü. Her şey en baştan başlayacak.", new GUIStyle(UI.Subtitle) { alignment = TextAnchor.MiddleCenter });
 
         float bw = 520 * s, bh = 70 * s, x = (w - bw) / 2f, y = h * 0.55f;
         var center = new GUIStyle(UI.Button) { alignment = TextAnchor.MiddleCenter };
-        if (UI.Btn(new Rect(x, y, bw, bh), "SON KAYITTAN DEVAM", center)) GameFlow.Instance.ContinueFromLastSave();
+        if (UI.Btn(new Rect(x, y, bw, bh), "BAŞTAN BAŞLA", center)) GameFlow.Instance.RestartFromBeginning();
         if (UI.Btn(new Rect(x, y + bh + 12 * s, bw, bh), "ANA MENÜ", center)) GameFlow.Instance.ReturnToMenu();
     }
 

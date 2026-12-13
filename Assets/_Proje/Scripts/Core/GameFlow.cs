@@ -30,10 +30,10 @@ public class GameFlow : MonoBehaviour
 
     FlowState state = FlowState.MainMenu;
     float autosaveTimer, menuCamT;
-    static string pendingLoad;
+    static string pendingLoad, pendingRestart;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { Instance = null; pendingLoad = null; }
+    static void ResetStatics() { Instance = null; pendingLoad = null; pendingRestart = null; }
 
     void Awake()
     {
@@ -43,6 +43,13 @@ public class GameFlow : MonoBehaviour
 
     void Start()
     {
+        if (!string.IsNullOrEmpty(pendingRestart))
+        {
+            string name = pendingRestart;
+            pendingRestart = null;
+            StartNewGame(name);
+            return;
+        }
         if (!string.IsNullOrEmpty(pendingLoad))
         {
             var data = SaveSystem.Load(pendingLoad);
@@ -130,9 +137,11 @@ public class GameFlow : MonoBehaviour
         else if (!on && state == FlowState.Jumpscare) state = FlowState.Playing;
     }
 
+    /// <summary>Can bitti: kayıt silinir, her şey (eşyalar, akçe, onarımlar) sıfırlanır.</summary>
     public void GameOver()
     {
         state = FlowState.GameOver;
+        if (!string.IsNullOrEmpty(CurrentSave)) SaveSystem.Delete(CurrentSave);
         SetCursor(false);
         AudioManager.Instance.SetAmbience("ortam", 0.25f);
     }
@@ -159,10 +168,10 @@ public class GameFlow : MonoBehaviour
         ReloadScene();
     }
 
-    /// <summary>Ölünce: son kayıttan devam.</summary>
-    public void ContinueFromLastSave()
+    /// <summary>Ölünce: aynı kayıt adıyla en baştan, hikâyeden başlar.</summary>
+    public void RestartFromBeginning()
     {
-        pendingLoad = CurrentSave;
+        pendingRestart = string.IsNullOrEmpty(CurrentSave) ? "Kayıt" : CurrentSave;
         ReloadScene();
     }
 

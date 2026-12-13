@@ -132,11 +132,16 @@ public static class UI
         return clicked;
     }
 
+    static readonly System.Text.RegularExpressions.Regex ColorTag =
+        new System.Text.RegularExpressions.Regex("</?color[^>]*>");
+
     public static void Shadowed(Rect r, string text, GUIStyle style, float offset = 3f)
     {
         var col = style.normal.textColor;
         style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
-        GUI.Label(new Rect(r.x + offset, r.y + offset, r.width, r.height), text, style);
+        // Gölgede renk etiketleri silinir; yoksa gölge de renkli çizilir ve yazı iki kez görünür.
+        string shadowText = ColorTag.Replace(text, "");
+        GUI.Label(new Rect(r.x + offset, r.y + offset, r.width, r.height), shadowText, style);
         style.normal.textColor = col;
         GUI.Label(r, text, style);
     }

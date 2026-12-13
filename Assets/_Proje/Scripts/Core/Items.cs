@@ -45,25 +45,25 @@ public static class ItemDB
     static ItemDB()
     {
         Add(ItemType.Tuzak, "TUZAK", "Demir ayı kapanı. Yere kur (Q); üstüne basan canavar 8 saniye kımıldayamaz.",
-            12, usable: true, color: new Color(0.55f, 0.55f, 0.6f), icon: "TZ");
+            25, usable: true, color: new Color(0.55f, 0.55f, 0.6f), icon: "TZ");
         Add(ItemType.TuzakIp, "TUZAK İP", "Çanlı alarm ipi. Yola ger (Q); canavar geçerse zil çalar ve yönünü öğrenirsin.",
-            6, usable: true, color: new Color(0.75f, 0.6f, 0.35f), icon: "İP");
+            12, usable: true, color: new Color(0.75f, 0.6f, 0.35f), icon: "İP");
         Add(ItemType.ElFeneri, "EL FENERİ", "Daha uzağa ve geniş aydınlatan güçlü fener. Pili de daha yavaş biter.",
-            28, permanent: true, color: new Color(1f, 0.9f, 0.5f), icon: "FN");
+            60, permanent: true, color: new Color(1f, 0.9f, 0.5f), icon: "FN");
         Add(ItemType.Pil, "PİL", "Fenerini tamamen doldurur (Q).",
-            5, usable: true, color: new Color(0.4f, 0.8f, 0.4f), icon: "PL");
+            10, usable: true, color: new Color(0.4f, 0.8f, 0.4f), icon: "PL");
         Add(ItemType.TamirCantasi, "TAMİR ÇANTASI", "Fener direği ve değirmen gibi mekanik onarımlarda harcanır.",
-            12, color: new Color(0.8f, 0.3f, 0.25f), icon: "TÇ");
+            18, color: new Color(0.8f, 0.3f, 0.25f), icon: "TÇ");
         Add(ItemType.Civi, "ÇİVİ", "Ahşap onarımlarda harcanır. 5'li paket.",
-            5, packSize: 5, color: new Color(0.7f, 0.7f, 0.75f), icon: "ÇV");
+            9, packSize: 5, color: new Color(0.7f, 0.7f, 0.75f), icon: "ÇV");
         Add(ItemType.Cekic, "ÇEKİÇ", "Ahşap onarımlar için gerekli. Tükenmez.",
-            15, tool: true, color: new Color(0.6f, 0.45f, 0.3f), icon: "ÇK");
+            30, tool: true, color: new Color(0.6f, 0.45f, 0.3f), icon: "ÇK");
         Add(ItemType.Halat, "HALAT", "Kuyu ve kilise çanı onarımında harcanır.",
-            8, color: new Color(0.8f, 0.7f, 0.45f), icon: "HL");
+            14, color: new Color(0.8f, 0.7f, 0.45f), icon: "HL");
         Add(ItemType.Tutsu, "TÜTSÜ", "Yak (Q): yakındaki canavarlar dumandan kaçar.",
-            9, usable: true, color: new Color(0.7f, 0.6f, 0.9f), icon: "TÜ");
+            18, usable: true, color: new Color(0.7f, 0.6f, 0.9f), icon: "TÜ");
         Add(ItemType.IlkYardim, "İLK YARDIM", "Kullan (Q): 1 can kazanırsın.",
-            10, usable: true, color: new Color(0.95f, 0.95f, 0.95f), icon: "İY");
+            22, usable: true, color: new Color(0.95f, 0.95f, 0.95f), icon: "İY");
     }
 
     static void Add(ItemType type, string name, string desc, int price, int packSize = 1, bool usable = false,

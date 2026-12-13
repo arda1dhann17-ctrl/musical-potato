@@ -19,15 +19,15 @@ public class GameManager : MonoBehaviour
     public static PropMaterials Materials => Instance != null ? Instance.materials : null;
 
     [Header("Başlangıç")]
-    public int startCoins = 20;
+    public int startCoins = 8;
     public int startHealth = 3;
     public int maxHealth = 5;
 
     [Header("Fener")]
     [Tooltip("Normal fenerin pili kaç saniyede biter.")]
-    public float batterySeconds = 420f;
+    public float batterySeconds = 200f;
     [Tooltip("Güçlü fenerin pili kaç saniyede biter.")]
-    public float strongBatterySeconds = 720f;
+    public float strongBatterySeconds = 320f;
 
     [Header("Zorluk")]
     [Tooltip("Bu kadar onarımdan sonra yeni bir canavar gelir.")]
