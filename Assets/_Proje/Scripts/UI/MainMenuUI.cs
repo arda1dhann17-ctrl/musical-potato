@@ -72,8 +72,6 @@ public class MainMenuUI : MonoBehaviour
         y += bh + gap;
         if (UI.Btn(new Rect(left, y, bw, bh), Loc.T("AYARLAR", "SETTINGS"))) page = Page.Settings;
         y += bh + gap;
-        if (UI.Btn(new Rect(left, y, bw, bh * 0.75f), Loc.T("Dil: TÜRKÇE  (English)", "Language: ENGLISH  (Türkçe)"), UI.ButtonSmall))
-            GameSettings.Language = Loc.En ? 0 : 1;
         if (GameSettings.PhoneSupport)
         {
             y += bh + gap;

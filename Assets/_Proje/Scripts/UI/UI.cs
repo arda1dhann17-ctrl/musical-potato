@@ -12,7 +12,7 @@ public static class UI
     public static readonly Color Dim = new Color(0.55f, 0.52f, 0.48f);
     public static readonly Color PanelBg = new Color(0.02f, 0.02f, 0.025f, 0.88f);
 
-    public static GUIStyle Title, Subtitle, Header, Button, ButtonSmall, Label, LabelCenter, LabelSmall, LabelRight, TextField, Box;
+    public static GUIStyle Title, Subtitle, Header, Button, ButtonSmall, Dropdown, DropdownItem, Label, LabelCenter, LabelSmall, LabelRight, TextField, Box;
     public static Texture2D White => Texture2D.whiteTexture;
     public static Texture2D Vignette { get; private set; }
     public static Texture2D Grain { get; private set; }
@@ -37,6 +37,10 @@ public static class UI
 
         Button = MakeButton((int)(40 * s), TextAnchor.MiddleLeft);
         ButtonSmall = MakeButton((int)(26 * s), TextAnchor.MiddleCenter);
+        Dropdown = MakeButton((int)(26 * s), TextAnchor.MiddleLeft);
+        Dropdown.normal.background = Tex(new Color(0.08f, 0.07f, 0.07f, 0.95f));
+        Dropdown.focused.background = Dropdown.normal.background;
+        DropdownItem = MakeButton((int)(26 * s), TextAnchor.MiddleLeft);
 
         Label = new GUIStyle(GUI.skin.label) { fontSize = (int)(26 * s), wordWrap = true, richText = true };
         Label.normal.textColor = Bone;
@@ -182,26 +186,58 @@ public static class UI
         GUI.Label(new Rect(x, y, w, 60 * s), Loc.T("AYARLAR", "SETTINGS"), Header);
         y += 90 * s;
 
-        // Dil
+        // Dil: açılır liste. Liste açıkken alttaki ayarlar tıklanmasın diye kapatılır,
+        // liste en son (üstte) çizilir.
         GUI.Label(new Rect(x, y, w * 0.4f, 40 * s), Loc.T("Dil", "Language"), Label);
-        float bx = x + w * 0.4f, bw2 = (w * 0.6f - 20 * s) / 2f;
-        if (Btn(new Rect(bx, y - 4 * s, bw2, 48 * s), (Loc.En ? "" : "» ") + "TÜRKÇE", ButtonSmall)) GameSettings.Language = 0;
-        if (Btn(new Rect(bx + bw2 + 20 * s, y - 4 * s, bw2, 48 * s), (Loc.En ? "» " : "") + "ENGLISH", ButtonSmall)) GameSettings.Language = 1;
+        var langRect = new Rect(x + w * 0.4f, y - 4 * s, w * 0.6f, 48 * s);
+        bool wasOpen = languageOpen;
+        if (Btn(langRect, LanguageNames[Mathf.Clamp(GameSettings.Language, 0, 1)] + (languageOpen ? "   \u25B2" : "   \u25BC"), Dropdown))
+            languageOpen = !languageOpen;
         y += 70 * s;
 
+        bool oldEnabled = GUI.enabled;
+        if (wasOpen) GUI.enabled = false;
         GameSettings.Volume = SliderRow(ref y, x, w, Loc.T("Ses", "Volume"), GameSettings.Volume, 0f, 1f, $"%{Mathf.RoundToInt(GameSettings.Volume * 100)}");
         GameSettings.Sensitivity = SliderRow(ref y, x, w, Loc.T("Fare hassasiyeti", "Mouse sensitivity"), GameSettings.Sensitivity, 0.2f, 3f, GameSettings.Sensitivity.ToString("0.0") + "x");
         GameSettings.Brightness = SliderRow(ref y, x, w, Loc.T("Parlaklık", "Brightness"), GameSettings.Brightness, 0.5f, 2f, $"%{Mathf.RoundToInt(GameSettings.Brightness * 100)}");
 
         GUI.Label(new Rect(x, y, w, 60 * s), Loc.T("Parlaklığı, karanlıkta yolunu zar zor seçebileceğin kadar ayarlaman önerilir.", "Set the brightness so you can barely make out your way in the dark."), LabelSmall);
 
-        if (Btn(new Rect(x, area.yMax - 80 * s, 220 * s, 56 * s), Loc.T("GERİ", "BACK"), ButtonSmall))
+        bool back = Btn(new Rect(x, area.yMax - 80 * s, 220 * s, 56 * s), Loc.T("GERİ", "BACK"), ButtonSmall);
+        GUI.enabled = oldEnabled;
+
+        if (wasOpen && languageOpen)
         {
+            // Seçenekler düğmenin altında madde madde açılır
+            float iy = langRect.yMax;
+            Fill(new Rect(langRect.x, iy, langRect.width, langRect.height * LanguageNames.Length + 4 * s), new Color(0.03f, 0.02f, 0.02f, 0.97f));
+            Fill(new Rect(langRect.x, iy, langRect.width, 2f), new Color(Blood.r, Blood.g, Blood.b, 0.8f));
+            for (int i = 0; i < LanguageNames.Length; i++)
+            {
+                var r = new Rect(langRect.x, iy + 2 * s + i * langRect.height, langRect.width, langRect.height);
+                string mark = i == GameSettings.Language ? "» " : "   ";
+                if (Btn(r, mark + LanguageNames[i], DropdownItem))
+                {
+                    GameSettings.Language = i;
+                    languageOpen = false;
+                }
+            }
+            // Listenin dışına tıklanınca kapansın
+            var e = Event.current;
+            if (e.type == EventType.MouseDown) { languageOpen = false; e.Use(); }
+        }
+
+        if (back)
+        {
+            languageOpen = false;
             GameSettings.Save();
             return true;
         }
         return false;
     }
+
+    static readonly string[] LanguageNames = { "TÜRKÇE", "ENGLISH" };
+    static bool languageOpen;
 
     static float SliderRow(ref float y, float x, float w, string label, float value, float min, float max, string valueText)
     {
