@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Elif'in evi. Aynaya bakınca arkanda biri belirir. Arkanı dönmeden (geri geri) evden çıkmalısın.
-/// Dönersen yüzünü görürsün ve bir can gider. Çıkabilirsen ev temizlenir ama Elif kurtulmaz (kötü son).
+/// Dönersen yüzünü görürsün, pilin emilir ve kapının önünde uyanırsın (can gitmez). Çıkabilirsen ev temizlenir ama Elif kurtulmaz (kötü son).
 /// </summary>
 public class MirrorHouse : HouseEvent
 {
@@ -39,6 +39,16 @@ public class MirrorHouse : HouseEvent
                            "In the mirror, someone stands right behind you. A girl with long black hair.\nDO NOT TURN AROUND. Walk backwards out of the house."), 8f);
     }
 
+    void WakeOutside()
+    {
+        GameManager.Instance.TakeBattery(30f);
+        if (frontDoor) frontDoor.Slam();
+        var outside = Shapes.OnGround(OutsideFrontDoor(2.5f)) + Vector3.up * 0.1f;
+        Player.Teleport(outside, transform.eulerAngles.y);
+        GameHUD.Show(Loc.T("Elif'in yüzünü gördün... Kendini kapının önünde, titreyerek buldun. Fenerinin pili emildi.\nTekrar denemek için içeri gir ve aynaya bak. Bu sefer arkanı dönme.",
+                           "You saw Elif's face... You found yourself shaking outside the door. Your flashlight battery was drained.\nGo back in and look into the mirror to try again. Don't turn around this time."), 7f);
+    }
+
     static Vector3 Flat(Vector3 v) { v.y = 0f; return v.sqrMagnitude > 0.0001f ? v.normalized : Vector3.forward; }
 
     void Update()
@@ -69,8 +79,9 @@ public class MirrorHouse : HouseEvent
         {
             active = false;
             if (reflection) reflection.SetActive(false);
-            if (Jumpscare.Instance != null) Jumpscare.Instance.BeginGhost(Player.transform.position + Flat(Player.transform.forward) * 1.5f);
-            else GameManager.Instance.LoseHeart();
+            // Can gitmez: yüzünü görürsün, pilin emilir ve kendini evin kapısının önünde bulursun. Tekrar deneyebilirsin.
+            if (Jumpscare.Instance != null) Jumpscare.Instance.BeginGhost(Player.transform.position + Flat(Player.transform.forward) * 1.5f, WakeOutside);
+            else WakeOutside();
         }
     }
 }

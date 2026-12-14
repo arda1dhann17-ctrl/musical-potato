@@ -70,7 +70,9 @@ public class ShopUI : MonoBehaviour
 
             GUI.Label(new Rect(row.xMax - 410 * s, row.y + 22 * s, 170 * s, 40 * s), $"<color=#e0b84a>{info.price} {Loc.T("akçe", "coins")}</color>", UI.LabelRight);
             bool can = gm.CanBuy(items[i]);
-            string label = !can && info.tool && gm.HasItem(items[i]) ? Loc.T("VAR", "OWNED") : !can && info.permanent && gm.StrongFlashlight ? Loc.T("VAR", "OWNED") : Loc.T("SATIN AL", "BUY");
+            bool lockedByHouses = gm.SolvedHouses < info.housesRequired;
+            string label = lockedByHouses ? Loc.T($"{info.housesRequired} EV GEREK", $"NEED {info.housesRequired} HOUSES")
+                         : !can && info.tool && gm.HasItem(items[i]) ? Loc.T("VAR", "OWNED") : !can && info.permanent && gm.StrongFlashlight ? Loc.T("VAR", "OWNED") : Loc.T("SATIN AL", "BUY");
             if (UI.Btn(new Rect(row.xMax - 220 * s, row.y + 16 * s, 200 * s, 54 * s), label, UI.ButtonSmall, can))
             {
                 gm.Buy(items[i]);

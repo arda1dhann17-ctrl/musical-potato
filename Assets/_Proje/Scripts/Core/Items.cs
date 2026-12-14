@@ -40,6 +40,7 @@ public class ItemInfo
     public bool usable;            // Q ile kullanılabilir mi
     public bool permanent;         // Envantere girmez, kalıcı yükseltme
     public bool tool;              // Kullanınca tükenmez
+    public int housesRequired;     // Dükkânda açılması için kaç ev temizlenmeli (0: baştan açık)
     public Color color;            // Arayüzdeki simge rengi
     public string icon => Loc.T(iconTr, iconEn ?? iconTr); // Arayüzde gösterilen kısa simge
 }
@@ -111,6 +112,7 @@ public static class ItemDB
             0, tool: true, color: new Color(0.45f, 0.9f, 0.95f), icon: "DT");
 
         // English
+        Unlocks();
         En(ItemType.DedektorParcasi, "DETECTOR PART", "DP", "A part of grandfather's strange device. Three parts make a detector.");
         En(ItemType.Dedektor, "DETECTOR", "DT", "Grandfather's device. It clicks near unseen things, faster as you get closer. Never wears out.");
         En(ItemType.Tuzak, "TRAP", "TP", "Iron bear trap. Place it on the ground (Q); it wounds the monster that steps on it and drives it away. Single use.");
@@ -152,4 +154,11 @@ public static class ItemDB
     }
 
     public static ItemInfo Get(ItemType type) => items[type];
+
+    /// <summary>Dükkânda evler temizlendikçe açılan eşyalar.</summary>
+    static void Unlocks()
+    {
+        items[ItemType.Tuzak].housesRequired = 1;
+        items[ItemType.ElFeneri].housesRequired = 2;
+    }
 }

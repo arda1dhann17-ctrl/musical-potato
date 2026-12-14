@@ -186,6 +186,7 @@ public class GameManager : MonoBehaviour
     public bool CanBuy(ItemType t)
     {
         var info = ItemDB.Get(t);
+        if (SolvedHouses < info.housesRequired) return false;
         if (info.permanent && t == ItemType.ElFeneri && StrongFlashlight) return false;
         if (info.tool && HasItem(t)) return false;
         return Coins >= info.price;
@@ -223,6 +224,12 @@ public class GameManager : MonoBehaviour
         // Evin kendi olay mesajı ekranın ortasında kalsın; bu bilgi üstte bildirim olarak görünür
         GameHUD.Toast(Loc.T($"{house.Title} temizlendi: artık aydınlık ve güvenli, fenerin burada şarj olur. +{house.coinReward} akçe",
                             $"{house.Title} is cleansed: lit and safe now, your flashlight charges here. +{house.coinReward} coins"), 7f);
+        foreach (var t in ItemDB.ShopOrder)
+        {
+            var info = ItemDB.Get(t);
+            if (info.housesRequired > 0 && info.housesRequired == SolvedHouses)
+                GameHUD.Toast(Loc.T($"Dükkânda yeni eşya açıldı: {info.name}", $"New item in the shop: {info.name}"), 7f);
+        }
         Notify();
     }
 

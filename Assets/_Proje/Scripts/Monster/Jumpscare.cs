@@ -34,13 +34,14 @@ public class Jumpscare : MonoBehaviour
     }
 
     /// <summary>Canavarsız korkutma (ev olayları): yüz ekrana gelir, bir can gider.</summary>
-    public void BeginGhost(Vector3 from)
+    /// <param name="instead">Verilirse can gitmez; kararmanın sonunda bu çağrılır (ör. evin kapısında uyan).</param>
+    public void BeginGhost(Vector3 from, System.Action instead = null)
     {
         if (active) return;
-        StartCoroutine(Run(null, from));
+        StartCoroutine(Run(null, from, instead));
     }
 
-    IEnumerator Run(Monster monster, Vector3 from)
+    IEnumerator Run(Monster monster, Vector3 from, System.Action instead = null)
     {
         active = true;
         var player = GameFlow.Instance.player;
@@ -108,7 +109,8 @@ public class Jumpscare : MonoBehaviour
         player.Frozen = false;
         active = false;
         GameFlow.Instance.SetJumpscare(false);
-        GameManager.Instance.LoseHeart();
+        if (instead != null) instead();
+        else GameManager.Instance.LoseHeart();
 
         yield return new WaitForSeconds(0.8f);
         for (float f = 0f; f < 1.5f; f += Time.deltaTime)
