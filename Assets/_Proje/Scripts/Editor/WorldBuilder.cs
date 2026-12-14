@@ -69,6 +69,7 @@ public static class WorldBuilder
 
             Progress("Orman", 0.6f);
             BuildForest();
+            BuildForestContainers();
 
             Progress("Oyuncu ve canavarlar", 0.85f);
             var player = BuildPlayer(new Vector3(-8.5f, 0f, -2.5f), -109f);
@@ -308,8 +309,12 @@ public static class WorldBuilder
 
     static ItemRequirement Req(ItemType t, int n) => new ItemRequirement { item = t, count = n };
 
+    /// <summary>Köydeki sıradan evler (kapları duvar diplerine koymak için).</summary>
+    static readonly List<(Transform t, float w, float d)> houses = new List<(Transform, float, float)>();
+
     static void BuildVillage(Transform village)
     {
+        houses.Clear();
         // Meydan: kaldırım taşları, kuyu, banklar, ilan tahtası, yön tabelası
         var square = Group(village, "Meydan", OnTerrain(Vector3.zero));
         for (int i = 0; i < 140; i++)
@@ -366,7 +371,8 @@ public static class WorldBuilder
             o.lit = lit < 3 && rad < 26f && Random.value < 0.5f;
             if (o.lit) lit++;
             o.abandoned = !o.lit && Random.value < 0.75f;
-            PropFactory.House(village, "Ev", OnTerrainMin(p, 3.5f), FaceCenter(p) + Random.Range(-8f, 8f), o);
+            var house = PropFactory.House(village, "Ev", OnTerrainMin(p, 3.5f), FaceCenter(p) + Random.Range(-8f, 8f), o);
+            houses.Add((house, o.width, o.depth));
             Occupy(p, 5.2f);
         }
 
@@ -534,92 +540,148 @@ public static class WorldBuilder
 
     // ================= TOPLANABİLİRLER =================
 
+    static Transform containerRoot;
+    static PropMaterials containerMats;
+
+    /// <summary>
+    /// Eşyalar yerde durmaz: sandık, dolap, çekmece, fıçı ve odunlukların içinden çıkar.
+    /// Kaplar yol ortasında değil; ev duvarlarının dibinde, evlerin arkasında, binaların ve
+    /// kayaların/ağaçların yanında saklı durur. Uzak bölgeler (rich) daha iyi eşya verir.
+    /// </summary>
     static void BuildPickups()
     {
-        var parent = new GameObject("Kaplar").transform;
-        var pm = M.ForRuntime();
-
-        // Eşyalar artık yerde durmaz: sandık, dolap, çekmece, fıçı ve odunlukların içinden çıkar.
-        // Uzak bölgeler (rich) daha iyi eşya verir.
+        containerRoot = new GameObject("Kaplar").transform;
+        containerMats = M.ForRuntime();
         var S = ContainerKind.Sandik; var D = ContainerKind.Dolap; var C = ContainerKind.Cekmece; var F = ContainerKind.Fici;
+
+        // 1) Köy evleri: arka duvarın dibinde bir dolap ya da çekmece, bazen yan duvarda sandık ya da fıçı.
+        var houseContainers = new List<Container>();
+        foreach (var (t, w, d) in houses)
+        {
+            // Arka duvar (kapının tersi). Ortadaki pencerenin önüne gelmesin diye yana kayık.
+            var kind = Random.value < 0.5f ? D : C;
+            float x = (Random.value < 0.5f ? -1f : 1f) * w * Random.Range(0.22f, 0.32f);
+            houseContainers.Add(AgainstWall(t, kind, new Vector3(x, 0, -d / 2 - 0.45f), 180f));
+            // Sol yan duvar (sağ tarafta odun yığını var)
+            if (Random.value < 0.55f)
+                houseContainers.Add(AgainstWall(t, Random.value < 0.6f ? S : F, new Vector3(-w / 2 - 0.6f, 0, -d * Random.Range(0.05f, 0.3f)), -90f));
+        }
+
+        // 2) Çiftlik, mezarlık, kulübe, güney yolu: binaların, çitlerin, mezar taşlarının yanına saklı.
         var zones = new (string name, Vector3 c, float r, int n, bool rich, ContainerKind[] kinds)[]
         {
-            ("köy", Vector3.zero, 36f, 16, false, new[] { S, S, D, D, C, C, C, F }),
-            ("çiftlik", new Vector3(55f, 0, -15f), 30f, 9, false, new[] { S, S, F, F, F, D }),
-            ("mezarlık", new Vector3(0, 0, 82f), 26f, 5, false, new[] { S, C, C, D }),
-            ("kulübe", new Vector3(-66f, 0, -40f), 18f, 5, true, new[] { S, S, D, C, F }),
-            ("güney", new Vector3(0, 0, -75f), 25f, 4, false, new[] { S, F, S }),
-            ("kb orman", new Vector3(-45f, 0, 45f), 30f, 4, true, new[] { S, S, F }),
-            ("kd orman", new Vector3(55f, 0, 55f), 30f, 4, true, new[] { S, S, F }),
+            ("çiftlik", new Vector3(55f, 0, -15f), 30f, 9, false, new[] { S, S, F, F, F }),
+            ("mezarlık", new Vector3(0, 0, 82f), 26f, 5, false, new[] { S, S, C }),
+            ("kulübe", new Vector3(-66f, 0, -40f), 18f, 5, true, new[] { S, S, F, D }),
+            ("güney", new Vector3(0, 0, -75f), 25f, 3, false, new[] { S, F }),
         };
         var byZone = new Dictionary<string, List<Container>>();
         foreach (var z in zones)
         {
             var list = byZone[z.name] = new List<Container>();
             for (int i = 0; i < z.n; i++)
-            {
-                var p = FreeSpotNear(z.c, z.r, 1f);
-                if (p == null) continue;
-                var kind = z.kinds[Random.Range(0, z.kinds.Length)];
-                list.Add(Container.Create(kind, OnTerrain(p.Value), Random.Range(0f, 360f), NextId("kap_"), parent, pm, z.rich));
-                Occupy(p.Value, 1.3f);
-            }
+                list.Add(Tucked(z.kinds[Random.Range(0, z.kinds.Length)], z.c, z.r, z.rich));
         }
 
-        Container Place(ContainerKind kind, Vector3 near, float r, bool rich = false)
-        {
-            var p = FreeSpotNear(near, r, 1f) ?? near;
-            var c = Container.Create(kind, OnTerrain(p), Random.Range(0f, 360f), NextId("kap_"), parent, pm, rich);
-            Occupy(p, 1.3f);
-            return c;
-        }
         void Give(Container c, ItemType t, int n) => c.guaranteed.Add(new ItemStack { type = t, count = n });
 
-        // Odunluklar: tahtanın asıl kaynağı
-        Place(ContainerKind.Odunluk, new Vector3(12f, 0, -22f), 8f);
-        Place(ContainerKind.Odunluk, new Vector3(-20f, 0, -18f), 8f);
-        Place(ContainerKind.Odunluk, new Vector3(18f, 0, 28f), 8f);
-        Place(ContainerKind.Odunluk, new Vector3(38f, 0, -36f), 6f);
-        Place(ContainerKind.Odunluk, new Vector3(58f, 0, -10f), 6f);
-        Place(ContainerKind.Odunluk, new Vector3(-62f, 0, -34f), 5f, true);
+        // Odunluklar: tahtanın asıl kaynağı (bina ve çit yanlarında)
+        Tucked(ContainerKind.Odunluk, new Vector3(12f, 0, -22f), 10f);
+        Tucked(ContainerKind.Odunluk, new Vector3(-20f, 0, -18f), 10f);
+        Tucked(ContainerKind.Odunluk, new Vector3(18f, 0, 28f), 10f);
+        Tucked(ContainerKind.Odunluk, new Vector3(40f, 0, -40f), 8f);
+        Tucked(ContainerKind.Odunluk, new Vector3(60f, 0, -12f), 8f);
+        Tucked(ContainerKind.Odunluk, new Vector3(-66f, 0, -36f), 7f, true);
 
-        // Kilitli sandıklar (anahtar ya da maymuncuk ister)
-        Place(ContainerKind.KilitliSandik, new Vector3(-70f, 0, -44f), 5f, true);   // avcı kulübesi
-        Place(ContainerKind.KilitliSandik, new Vector3(-50f, 0, 50f), 12f, true);   // kuzeybatı orman
-        Place(ContainerKind.KilitliSandik, new Vector3(58f, 0, 60f), 12f, true);    // kuzeydoğu orman
-        Place(ContainerKind.KilitliSandik, new Vector3(16f, 0, 96f), 5f, true);     // mezarlığın arka köşesi
+        // Kilitli sandıklar (anahtar ya da maymuncuk ister); ormandakiler BuildForestContainers'ta
+        Tucked(ContainerKind.KilitliSandik, new Vector3(-72f, 0, -44f), 6f, true);   // avcı kulübesinin arkası
+        Tucked(ContainerKind.KilitliSandik, new Vector3(16f, 0, 98f), 6f, true);     // mezarlığın arka köşesi
 
-        // Kesin çıkan özel eşyalar (keşfedene ödül; eskiden yerde duranlar)
-        Give(Place(S, new Vector3(-70f, 0, -33f), 4f, true), ItemType.Cekic, 1);       // avcı kulübesinin verandası
-        Give(Place(S, new Vector3(-66f, 0, -44f), 6f, true), ItemType.Pil, 1);
-        Give(Place(S, new Vector3(44f, 0, -36f), 5f), ItemType.Civi, 5);               // ahırın önü
-        Give(Place(S, new Vector3(50f, 0, -48f), 5f), ItemType.Halat, 1);
-        Give(Place(F, new Vector3(0f, 0, -60f), 8f), ItemType.PilKucuk, 1);
-        Give(Place(C, new Vector3(-14f, 0, 74f), 4f), ItemType.Tutsu, 1);              // mezarlık
-        Give(Place(D, new Vector3(20f, 0, 25f), 5f), ItemType.IlkYardim, 1);
-        Give(Place(S, new Vector3(70f, 0, -20f), 5f), ItemType.TamirCantasi, 1);       // değirmen
-        Give(Place(F, new Vector3(62f, 0, -32f), 5f), ItemType.GazYagi, 1);            // değirmen
-        var chapelDrawer = Place(C, new Vector3(-8f, 0, 70f), 3f);                     // şapelin önü
+        // Kesin çıkan özel eşyalar (keşfedene ödül)
+        Give(Tucked(S, new Vector3(-72f, 0, -33f), 5f, true), ItemType.Cekic, 1);      // avcı kulübesinin yanı
+        Give(Tucked(S, new Vector3(-64f, 0, -46f), 6f, true), ItemType.Pil, 1);
+        Give(Tucked(S, new Vector3(46f, 0, -40f), 6f), ItemType.Civi, 5);               // ahırın yanı
+        Give(Tucked(S, new Vector3(50f, 0, -50f), 6f), ItemType.Halat, 1);
+        Give(Tucked(F, new Vector3(0f, 0, -62f), 9f), ItemType.PilKucuk, 1);
+        Give(Tucked(S, new Vector3(-14f, 0, 76f), 6f), ItemType.Tutsu, 1);              // mezarlık
+        Give(Tucked(S, new Vector3(68f, 0, -22f), 6f), ItemType.TamirCantasi, 1);       // değirmenin dibi
+        Give(Tucked(F, new Vector3(62f, 0, -32f), 6f), ItemType.GazYagi, 1);
+        var chapelDrawer = Tucked(C, new Vector3(-6f, 0, 74f), 5f);                      // şapelin duvar dibi
         Give(chapelDrawer, ItemType.Mum, 2);
         Give(chapelDrawer, ItemType.Kibrit, 1);
 
-        // İki anahtar rastgele kaplarda saklı: biri köyde, biri mezarlıkta
-        foreach (var zone in new[] { "köy", "mezarlık" })
+        // Köy evlerinin kaplarına saklananlar: ilk yardım ve bir anahtar; ikinci anahtar mezarlıkta
+        if (houseContainers.Count > 0)
         {
-            var list = byZone[zone];
-            if (list.Count > 0) Give(list[Random.Range(0, list.Count)], ItemType.Anahtar, 1);
+            Give(houseContainers[Random.Range(0, houseContainers.Count)], ItemType.IlkYardim, 1);
+            Give(houseContainers[Random.Range(0, houseContainers.Count)], ItemType.Anahtar, 1);
         }
+        var yard = byZone["mezarlık"];
+        if (yard.Count > 0) Give(yard[Random.Range(0, yard.Count)], ItemType.Anahtar, 1);
 
-        // Akçe keseleri: sadece birkaç tane, uzak ve tehlikeli yerlerde (ödül)
+        // Akçe keseleri: sadece birkaç tane, uzak yerlerde, bir şeyin dibinde (ödül)
         for (int i = 0; i < 6; i++)
         {
             Vector3? p = null;
             for (int k = 0; k < 20 && (p == null || p.Value.magnitude < 50f); k++)
-                p = FreeSpotNear(Vector3.zero, 105f, 0.5f);
+                p = TuckedSpotNear(Vector3.zero, 105f, 0.5f);
             if (p == null) continue;
-            CoinPouch.Create(OnTerrain(p.Value), Random.Range(2, 5), NextId("akce_"), parent, pm);
+            CoinPouch.Create(OnTerrain(p.Value), Random.Range(2, 5), NextId("akce_"), containerRoot, containerMats);
             Occupy(p.Value, 0.8f);
         }
+    }
+
+    /// <summary>Ormandaki kaplar: ağaçlar dikildikten sonra ağaç ve kaya diplerine saklanır.</summary>
+    static void BuildForestContainers()
+    {
+        var S = ContainerKind.Sandik; var F = ContainerKind.Fici;
+        foreach (var c in new[] { new Vector3(-45f, 0, 45f), new Vector3(55f, 0, 55f) })
+        {
+            for (int i = 0; i < 4; i++) Tucked(Random.value < 0.7f ? S : F, c, 30f, true);
+            Tucked(ContainerKind.KilitliSandik, c, 15f, true);
+        }
+    }
+
+    /// <summary>Kabı bir evin duvarının dibine, ön yüzü dışarı bakacak şekilde koyar.</summary>
+    static Container AgainstWall(Transform house, ContainerKind kind, Vector3 local, float localRotY)
+    {
+        var world = house.TransformPoint(local);
+        var c = Container.Create(kind, OnTerrain(world), house.eulerAngles.y + localRotY, NextId("kap_"), containerRoot, containerMats);
+        Occupy(world, 0.6f);
+        return c;
+    }
+
+    /// <summary>Kabı yol ortasına değil, bir şeyin (bina, çit, ağaç, kaya) dibine koyar ve sırtını ona verir.</summary>
+    static Container Tucked(ContainerKind kind, Vector3 near, float r, bool rich = false)
+    {
+        var p = TuckedSpotNear(near, r, 0.7f) ?? FreeSpotNear(near, r, 1f) ?? near;
+        // Sırtını en yakın engele ver (ön yüz ters tarafa baksın)
+        float rot = Random.Range(0f, 360f);
+        float best = float.MaxValue;
+        var c2 = new Vector2(p.x, p.z);
+        foreach (var (oc, or) in occupied)
+        {
+            float gap = Vector2.Distance(c2, oc) - or;
+            if (gap < best && gap < 3f) { best = gap; var away = c2 - oc; rot = Mathf.Atan2(away.x, away.y) * Mathf.Rad2Deg; }
+        }
+        var c = Container.Create(kind, OnTerrain(p), rot, NextId("kap_"), containerRoot, containerMats, rich);
+        Occupy(p, 1.1f);
+        return c;
+    }
+
+    /// <summary>Boş ama bir engelin hemen yanında, yoldan uzak bir nokta.</summary>
+    static Vector3? TuckedSpotNear(Vector3 c, float r, float size)
+    {
+        for (int tries = 0; tries < 120; tries++)
+        {
+            Vector2 d = Random.insideUnitCircle * r;
+            var p = c + new Vector3(d.x, 0, d.y);
+            if (p.magnitude > 110f || !IsFree(p, size, 2f)) continue;
+            var p2 = new Vector2(p.x, p.z);
+            foreach (var (oc, or) in occupied)
+                if (Vector2.Distance(p2, oc) < or + size + 1.0f) return p;
+        }
+        return null;
     }
 
     static Vector3? FreeSpotNear(Vector3 c, float r, float size)

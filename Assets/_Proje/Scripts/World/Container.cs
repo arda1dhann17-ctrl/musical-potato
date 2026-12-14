@@ -379,7 +379,8 @@ public class Container : MonoBehaviour, IInteractable
 
         // Fenerle bulunabilsin diye hafif parıltı (açılınca söner)
         float gy = kind == ContainerKind.Dolap ? 1.2f : 0.8f;
-        c.glint = Shapes.PointLight(root, new Vector3(0, gy, 0.5f), kind == ContainerKind.KilitliSandik ? new Color(1f, 0.8f, 0.4f) : new Color(0.9f, 0.75f, 0.5f), 1.6f, 0.35f);
+        c.glint = Shapes.PointLight(root, new Vector3(0, gy, 0.5f), kind == ContainerKind.KilitliSandik ? new Color(1f, 0.8f, 0.4f) : new Color(0.9f, 0.75f, 0.5f), 1.1f,
+            kind == ContainerKind.KilitliSandik ? 0.3f : 0.15f); // çok hafif: fenerle yakından fark edilir
 
         c.moving = mov.ToArray();
         c.openPos = pos.ToArray();

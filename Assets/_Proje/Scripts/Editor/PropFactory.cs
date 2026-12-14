@@ -111,11 +111,11 @@ public static partial class PropFactory
 
         if (o.lit) PointLight(t, new Vector3(0, plinth + 1.8f, 0), new Color(1f, 0.62f, 0.3f), Mathf.Max(w, d) + 2f, 1.1f).gameObject.AddComponent<LightFlicker>().amount = 0.15f;
 
-        // Süsler: kapı feneri, fıçı, odun yığını, çiçeklik
+        // Süsler: kapı feneri, çuval, odun yığını
+        // (Açılamayan fıçı/sandık koymuyoruz; açılabilen kaplar WorldBuilder'da evin arkasına ve yanına konuyor.)
         HangingLantern(t, new Vector3(0.95f, plinth + 2.1f, fz + 0.25f), o.lit);
-        if (Chance(0.6f)) Barrel(t, new Vector3(-w * 0.5f + 0.4f, 0, fz + 0.6f), R(0, 360));
+        if (Chance(0.4f)) Sack(t, new Vector3(-w * 0.5f + 0.4f, 0, fz + 0.6f));
         if (Chance(0.5f)) WoodPile(t, new Vector3(w / 2 + 0.6f, 0, -d * 0.15f), 90f);
-        if (Chance(0.4f)) Crate(t, new Vector3(-w / 2 - 0.6f, 0, d * 0.2f), R(0, 90));
         if (o.abandoned && Chance(0.3f)) Doll(t, new Vector3(-0.7f, 0.45f, fz + 0.35f), R(-40, 40));
     }
 
@@ -231,9 +231,9 @@ public static partial class PropFactory
                 Box(t, new Vector3(2.2f + k * 0.38f, 1.04f + i * 0.6f, fz + 0.1f), new Vector3(0.28f, 0.22f, 0.25f), k == 1 ? M.cloth : M.wood);
             }
         }
-        Barrel(t, new Vector3(-3.2f, 0, fz + 1.6f), 10f);
-        Barrel(t, new Vector3(-2.6f, 0, fz + 2.2f), 70f);
-        Crate(t, new Vector3(3.1f, 0, fz + 1.8f), 20f);
+        Sack(t, new Vector3(-3.2f, 0, fz + 1.6f));
+        Sack(t, new Vector3(-2.6f, 0, fz + 2.2f));
+        WoodPile(t, new Vector3(3.1f, 0, fz + 1.8f), 20f);
         Sack(t, new Vector3(2.5f, 0, fz + 2.3f));
 
         // Yaşlı Hüsnü: tezgâhın arkasında hareketsiz duran kambur adam
