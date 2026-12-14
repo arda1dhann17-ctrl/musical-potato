@@ -1,30 +1,31 @@
-# Oyun fikri (taslak)
+# Oyun fikri
 
 ## Özet
-Bir köyde (veya küçük bir kasabada) geçen, birinci şahıs bir korku oyunu.
-Oyuncu etrafa dağılmış erzakları toplayarak köyü geliştirir. Bu sırada
-"hayalet" adını verdiğimiz varlıklar hem oyuncuyu korkutur hem de
-ilerlemesini zorlaştırır.
+Karaçam adlı ıssız bir dağ köyünde geçen, birinci şahıs bir korku oyunu.
+Dedesinin son mektubuyla köye dönen oyuncu, erzak ve eşya toplayarak köyün
+ışıklarını, kuyusunu, evlerini, değirmenini ve şapel çanını onarır. Karanlıkta
+dolaşan canavarlar hem korkutur hem de ilerlemeyi zorlaştırır.
 
 ## Temel döngü
-1. Köyde dolaş, erzak bul ve topla.
-2. Erzakları köyde bir şeyi geliştirmek için kullan (ev tamiri, ışık, çit...).
-3. Hayaletlerden kaç ya da onlarla baş et; yakalanırsan erzak kaybedersin
-   veya yolun kapanır.
-4. Köy geliştikçe yeni alanlar açılır, hayaletler güçlenir.
+1. Karanlıkta dolaş, erzak, akçe ve eşya bul.
+2. Dükkândan alet ve eşya al (çekiç, çivi, halat, tamir çantası, pil, tuzak...).
+3. Onarım noktalarını onar. Onarılan yer ışık saçar, canavarlar oraya giremez.
+4. Her onarım canavarları öfkelendirir: hızlanırlar, yenileri gelir.
+5. 8 yerin hepsi onarılınca şafak söker.
 
-## İlk hedef
-İzleyicilerin oynayıp yorum yapabileceği ve fikir önerebileceği küçük,
-oynanabilir bir temel.
+## Canavar
+- Uzun, kambur, kemikleri çıkık, karanlıkta neredeyse görünmez.
+- Sesleri duyar (koşmak uzaktan duyulur, çömelmek sessizdir).
+- Arkandan sinsice ve sessizce yaklaşır; ayak sesleri ancak dolaşırken ve kovalarken duyulur.
+- Sadece fener ışığı onu durdurur: ışıkta donar ve karanlığa çekilir. Fenersiz bakarsan üstüne gelir.
+- Kovalarken fener ışığı onu yavaşlatır, uzun tutunca sendeletir.
+- 2 onarımdan sonra ışığa alışır: fener işe yaramaz, tütsü / tuzak / güvenli ışıklı yerler gerekir.
+- Tuzaklar tek kullanımlık.
+- Canın biterse kayıt silinir, oyun en baştan başlar.
+- Yakalarsa jumpscare: yüzü ekrana gelir, çığlık; 1 can gider.
 
-## Plan
-1. Unity proje iskeleti (bu repo).
-2. Oynanabilir prototip ("gri kutu"): küçük köy alanı, birinci şahıs
-   yürüme ve fener, erzak toplama, erzakla bir geliştirme, bir hayalet.
-3. Atmosfer (sis, ışık, ses) ve tarayıcıda oynanan (WebGL) bir sürüm,
-   örneğin itch.io'ya yüklenebilir.
-
-## Açık sorular
-- Hayaletler oyuncuya tam olarak ne yapacak? (erzak düşürtme, yol kapatma,
-  ışıkları söndürme...)
-- Gece/gündüz döngüsü olacak mı?
+## Açık sorular (geri bildirim bekleniyor)
+- Hikâyenin asıl metni (şimdilik yer tutucu metin var).
+- Oyunun adı (şimdilik "KARAÇAM").
+- Gece/gündüz döngüsü olsun mu?
+- Canavar türleri çoğalsın mı (farklı davranışlarla)?
