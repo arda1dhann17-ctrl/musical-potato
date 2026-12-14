@@ -20,6 +20,11 @@ public class Container : MonoBehaviour, IInteractable
     public bool rich;
     [Tooltip("Rastgele içeriğe ek olarak kesin çıkan eşyalar.")]
     public List<ItemStack> guaranteed = new List<ItemStack>();
+    [Tooltip("Rastgele içerik yok, sadece kesin eşyalar (ev olaylarındaki kutular).")]
+    public bool noRandomLoot;
+
+    /// <summary>Kap açıldığında (ev olayları dinler).</summary>
+    public event System.Action<Container> OnOpened;
 
     [Header("Görünüş (sahne kurucusu doldurur)")]
     public Transform[] moving = new Transform[0];
@@ -128,6 +133,7 @@ public class Container : MonoBehaviour, IInteractable
         SetOpened();
         GameManager.Instance.MarkCollected(id);
         GiveLoot();
+        OnOpened?.Invoke(this);
     }
 
     /// <summary>Görünüşü açık hale getirir (kayıttan yüklerken de kullanılır).</summary>
@@ -215,14 +221,14 @@ public class Container : MonoBehaviour, IInteractable
         var found = new Dictionary<ItemType, int>();
         float boost = rich ? 1.5f : 1f;
 
-        foreach (var r in Table(kind))
+        foreach (var r in noRandomLoot ? new Row[0] : Table(kind))
             if (Random.value < Mathf.Min(0.95f, r.chance * boost))
                 found[r.item] = (found.TryGetValue(r.item, out var n) ? n : 0) + Random.Range(r.min, r.max + 1);
         foreach (var g in guaranteed)
             found[g.type] = (found.TryGetValue(g.type, out var n) ? n : 0) + g.count;
 
         var c = Coins(kind);
-        int coins = Random.value < Mathf.Min(1f, c.chance * boost) ? Random.Range(c.min, c.max + 1) : 0;
+        int coins = !noRandomLoot && Random.value < Mathf.Min(1f, c.chance * boost) ? Random.Range(c.min, c.max + 1) : 0;
         if (rich && coins > 0) coins += Random.Range(1, 3);
 
         var sb = new StringBuilder();
@@ -240,6 +246,7 @@ public class Container : MonoBehaviour, IInteractable
 
         if (sb.Length == 0)
         {
+            if (noRandomLoot) return; // ev olayı kendi mesajını gösterir
             AudioManager.Play2D("tik", 0.4f, 0.6f);
             GameHUD.Show(Loc.T("Boş... Sadece toz ve örümcek ağı.", "Empty... Only dust and cobwebs."), 2.5f);
             return;

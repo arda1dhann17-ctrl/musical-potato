@@ -266,16 +266,39 @@ public class Monster : MonoBehaviour
             else PickRoamTarget();
             return;
         }
-        transform.position = Shapes.OnGround(next);
+        transform.position = GroundAt(next);
         transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 6f);
     }
 
     bool Blocked(Vector3 dir)
     {
-        if (!Physics.SphereCast(Chest, 0.45f, dir, out var hit, 1.6f, ~0, QueryTriggerInteraction.Ignore)) return false;
+        if (!Physics.SphereCast(Chest, 0.4f, dir, out var hit, 1.6f, ~0, QueryTriggerInteraction.Ignore)) return false;
         if (hit.collider is TerrainCollider) return false;
         if (hit.collider.GetComponentInParent<PlayerController>() != null) return false;
+        // Oyuncunun peşindeyken kapalı kapıya yüklenir ve sonunda kırıp açar
+        var door = hit.collider.GetComponentInParent<Door>();
+        if (door != null && (state == State.Chase || state == State.Stalk || state == State.Investigate)
+            && Vector3.Distance(player.transform.position, transform.position) < 25f)
+            door.MonsterPush(Time.deltaTime);
         return true;
+    }
+
+    /// <summary>Yerin yüksekliği: arazi ya da ev zemini gibi üstüne basılabilen yüzey (evlere girebilsin diye).</summary>
+    static Vector3 GroundAt(Vector3 p)
+    {
+        var g = Shapes.OnGround(p);
+        if (Physics.Raycast(new Vector3(p.x, Mathf.Max(p.y, g.y) + 1.2f, p.z), Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore)
+            && hit.collider.GetComponentInParent<PlayerController>() == null && hit.point.y > g.y)
+            return new Vector3(p.x, hit.point.y, p.z);
+        return g;
+    }
+
+    /// <summary>Bir ev olayı canavarı belirli bir yere çağırır; oradan oyuncuyu aramaya başlar.</summary>
+    public void Summon(Vector3 at, Vector3 searchAround)
+    {
+        transform.position = GroundAt(at);
+        cooldown = 0f;
+        Investigate(searchAround);
     }
 
     bool ArrivedAt(Vector3 p) => Flat(p - transform.position).magnitude < 1.5f;

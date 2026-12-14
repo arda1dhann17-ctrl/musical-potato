@@ -22,6 +22,9 @@ public static partial class PropFactory
         public bool abandoned;    // kırık kepenkler, çakılı tahtalar
         public bool redRoof;
         public Material wall;
+        public bool enterable;    // içi boş, kapısı açılır, içine girilir
+        public bool sideDoor;     // sol duvarda ikinci kapı (kaçış yolu)
+        public bool locked;       // ön kapı kilitli
     }
 
     public static Transform House(Transform parent, string name, Vector3 pos, float rotY, HouseOptions o)
@@ -34,7 +37,8 @@ public static partial class PropFactory
     public static void BuildHouseBody(Transform t, HouseOptions o)
     {
         float w = o.width, d = o.depth, hw = o.wallHeight, plinth = 0.45f;
-        var wallMat = o.wall ?? (Chance(0.5f) ? M.plaster : M.plasterDirty);
+        if (o.wall == null) o.wall = Chance(0.5f) ? M.plaster : M.plasterDirty;
+        var wallMat = o.wall;
 
         // Taş temel ve köşe taşları
         Box(t, new Vector3(0, plinth / 2, 0), new Vector3(w + 0.3f, plinth, d + 0.3f), M.stone, default, true, "Temel");
@@ -44,9 +48,10 @@ public static partial class PropFactory
             Box(t, new Vector3(px, R(0.1f, 0.35f), side * (d / 2 + 0.16f)), new Vector3(R(0.3f, 0.6f), R(0.15f, 0.25f), 0.08f), M.darkStone);
         }
 
-        // Duvarlar (çarpışmalı)
+        // Duvarlar (çarpışmalı). Girilebilen evde içi boş duvarlar, kapı boşlukları, zemin ve tavan.
         float wy = plinth + hw / 2;
-        Box(t, new Vector3(0, wy, 0), new Vector3(w, hw, d), wallMat, default, true, "Duvarlar");
+        if (o.enterable) HollowShell(t, o, wallMat, plinth);
+        else Box(t, new Vector3(0, wy, 0), new Vector3(w, hw, d), wallMat, default, true, "Duvarlar");
 
         // Ahşap iskelet (köşe dikmeleri, kuşaklar, çaprazlar)
         float top = plinth + hw;
@@ -90,15 +95,28 @@ public static partial class PropFactory
 
         // Kapı
         float fz = d / 2 + 0.02f;
-        Box(t, new Vector3(0, plinth + 1.05f, fz + 0.04f), new Vector3(1.25f, 2.2f, 0.06f), M.timber, default, false, "Kapı Kasası");
-        for (int i = 0; i < 4; i++)
-            Box(t, new Vector3(-0.39f + i * 0.26f, plinth + 1.0f, fz + 0.07f), new Vector3(0.24f, 1.95f, 0.05f), i % 2 == 0 ? M.darkWood : M.wood);
-        Box(t, new Vector3(0, plinth + 0.5f, fz + 0.1f), new Vector3(0.95f, 0.08f, 0.03f), M.metal);
-        Box(t, new Vector3(0, plinth + 1.5f, fz + 0.1f), new Vector3(0.95f, 0.08f, 0.03f), M.metal);
-        Ball(t, new Vector3(0.35f, plinth + 1.0f, fz + 0.12f), Vector3.one * 0.07f, M.metal);
+        if (o.enterable)
+        {
+            DoorAt(t, new Vector3(0, plinth, d / 2 - 0.1f), 0f, o.locked, "Ön Kapı");
+        }
+        else
+        {
+            Box(t, new Vector3(0, plinth + 1.05f, fz + 0.04f), new Vector3(1.25f, 2.2f, 0.06f), M.timber, default, false, "Kapı Kasası");
+            for (int i = 0; i < 4; i++)
+                Box(t, new Vector3(-0.39f + i * 0.26f, plinth + 1.0f, fz + 0.07f), new Vector3(0.24f, 1.95f, 0.05f), i % 2 == 0 ? M.darkWood : M.wood);
+            Box(t, new Vector3(0, plinth + 0.5f, fz + 0.1f), new Vector3(0.95f, 0.08f, 0.03f), M.metal);
+            Box(t, new Vector3(0, plinth + 1.5f, fz + 0.1f), new Vector3(0.95f, 0.08f, 0.03f), M.metal);
+            Ball(t, new Vector3(0.35f, plinth + 1.0f, fz + 0.12f), Vector3.one * 0.07f, M.metal);
+        }
         Box(t, new Vector3(0, 0.12f, fz + 0.45f), new Vector3(1.4f, 0.24f, 0.5f), M.stone, default, true, "Basamak");
-        Box(t, new Vector3(0, 0.32f, fz + 0.25f), new Vector3(1.3f, 0.2f, 0.4f), M.stone);
-        if (o.abandoned && Chance(0.6f))
+        Box(t, new Vector3(0, 0.32f, fz + 0.25f), new Vector3(1.3f, 0.2f, 0.4f), M.stone, default, true);
+        if (o.sideDoor)
+        {
+            DoorAt(t, new Vector3(-w / 2 + 0.1f, plinth, d * 0.25f), -90f, false, "Yan Kapı");
+            Box(t, new Vector3(-w / 2 - 0.45f, 0.12f, d * 0.25f), new Vector3(0.5f, 0.24f, 1.4f), M.stone, default, true);
+            Box(t, new Vector3(-w / 2 - 0.25f, 0.32f, d * 0.25f), new Vector3(0.4f, 0.2f, 1.3f), M.stone, default, true);
+        }
+        if (!o.enterable && o.abandoned && Chance(0.6f))
             for (int i = 0; i < 2; i++)
                 Box(t, new Vector3(0, plinth + 0.8f + i * 0.6f, fz + 0.16f), new Vector3(1.5f, 0.18f, 0.04f), M.wood, new Vector3(0, 0, i == 0 ? 18 : -14));
 

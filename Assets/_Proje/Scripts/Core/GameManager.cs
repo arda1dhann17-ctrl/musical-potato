@@ -172,6 +172,21 @@ public class GameManager : MonoBehaviour
 
     public void MarkCollected(string id) => collected.Add(id);
 
+    // ---------- Evler ----------
+
+    public int SolvedHouses { get { int n = 0; foreach (var h in HouseEvent.All) if (h.Solved) n++; return n; } }
+    public int TotalHouses => HouseEvent.All.Count;
+
+    /// <summary>Bir evin olayı çözüldü: ev temizlendi.</summary>
+    public void HouseSolved(HouseEvent house)
+    {
+        AddCoins(house.coinReward);
+        AudioManager.Play2D("zil", 0.5f, 1.2f);
+        GameHUD.Show(Loc.T($"{house.Title} temizlendi! İçi artık aydınlık ve güvenli; fenerin burada şarj olur. +{house.coinReward} akçe",
+                           $"{house.Title} is cleansed! It is lit and safe now; your flashlight charges here. +{house.coinReward} coins"), 6f);
+        Notify();
+    }
+
     public void UpgradeCompleted(UpgradeStation station)
     {
         CompletedUpgrades++;
@@ -305,6 +320,10 @@ public class GameManager : MonoBehaviour
             if (dr.variant < 0) CoinPouch.Create(dr.position, dr.amount, null); // eski kayıtlardaki erzaklar yok sayılır
         foreach (var c in Container.All)
             if (!string.IsNullOrEmpty(c.id) && collected.Contains(c.id)) c.SetOpened();
+        foreach (var door in Door.All)
+            if (!string.IsNullOrEmpty(door.id) && collected.Contains(door.id)) door.Unlock(false);
+        foreach (var h in HouseEvent.All)
+            if (!string.IsNullOrEmpty(h.id) && collected.Contains(h.id)) h.RestoreSolved();
 
         CompletedUpgrades = 0;
         foreach (var s in d.stations)

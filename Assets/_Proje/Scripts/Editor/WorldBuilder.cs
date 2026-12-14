@@ -60,6 +60,8 @@ public static class WorldBuilder
             BuildFarm(village);
             Progress("Orman kulübesi", 0.5f);
             BuildCabin(village);
+            Progress("Özel evler", 0.52f);
+            BuildSpecialHouses(village);
 
             Progress("Sandıklar ve dolaplar", 0.55f);
             BuildPickups();
@@ -310,7 +312,7 @@ public static class WorldBuilder
     static ItemRequirement Req(ItemType t, int n) => new ItemRequirement { item = t, count = n };
 
     /// <summary>Köydeki sıradan evler (kapları duvar diplerine koymak için).</summary>
-    static readonly List<(Transform t, float w, float d)> houses = new List<(Transform, float, float)>();
+    static readonly List<(Transform t, PropFactory.HouseOptions o, List<PropFactory.Slot> slots)> houses = new List<(Transform, PropFactory.HouseOptions, List<PropFactory.Slot>)>();
 
     static void BuildVillage(Transform village)
     {
@@ -371,8 +373,13 @@ public static class WorldBuilder
             o.lit = lit < 3 && rad < 26f && Random.value < 0.5f;
             if (o.lit) lit++;
             o.abandoned = !o.lit && Random.value < 0.75f;
+            // Bütün köy evlerine girilebilir; birkaçının kapısı kilitli (anahtar ya da maymuncuk)
+            o.enterable = true;
+            o.locked = houses.Count == 2 || houses.Count == 7;
             var house = PropFactory.House(village, "Ev", OnTerrainMin(p, 3.5f), FaceCenter(p) + Random.Range(-8f, 8f), o);
-            houses.Add((house, o.width, o.depth));
+            var slots = PropFactory.FurnishSmallHouse(house, o, o.wall);
+            foreach (var door in house.GetComponentsInChildren<Door>()) door.id = NextId("kapi_");
+            houses.Add((house, o, slots));
             Occupy(p, 5.2f);
         }
 
@@ -540,6 +547,90 @@ public static class WorldBuilder
 
     // ================= TOPLANABİLİRLER =================
 
+    // ================= ÖZEL EVLER =================
+
+    static Transform whisperHouse;
+    static List<PropFactory.Slot> whisperSlots;
+
+    /// <summary>Köyün biraz dışında, olaylı özel evler. (Aşama 3: fısıltılı ev)</summary>
+    static void BuildSpecialHouses(Transform village)
+    {
+        var o = new PropFactory.HouseOptions
+        {
+            width = 8f, depth = 8f, wallHeight = 3.0f, roofHeight = 2.5f, redRoof = false,
+            abandoned = true, lit = false, enterable = true, sideDoor = true,
+        };
+        var p = FindHouseSpot(new[] { 315f, 300f, 330f, 285f, 345f, 270f }, 38f, 50f, 6.8f);
+        whisperHouse = PropFactory.House(village, "Fısıltılı Ev", OnTerrainMin(p, 5.5f), FaceCenter(p), o);
+        whisperSlots = PropFactory.FurnishWhisperHouse(whisperHouse, o, o.wall);
+        foreach (var door in whisperHouse.GetComponentsInChildren<Door>()) door.id = NextId("kapi_");
+        Occupy(p, 7f);
+
+        var ev = whisperHouse.gameObject.AddComponent<WhisperHouse>();
+        ev.id = "ev_fisilti";
+        ev.titleTr = "Fısıltılı ev";
+        ev.titleEn = "The whispering house";
+        ev.boundsCenter = new Vector3(0, 0.45f + 1.5f, 0);
+        ev.boundsHalf = new Vector3(o.width / 2 - 0.15f, 1.6f, o.depth / 2 - 0.15f);
+        ev.coinReward = 8;
+        foreach (var door in whisperHouse.GetComponentsInChildren<Door>())
+            if (door.name == "Ön Kapı") ev.frontDoor = door;
+        var zone = whisperHouse.gameObject.AddComponent<SafeZone>();
+        zone.radius = 6f;
+        ev.safeZone = zone;
+        ev.solvedLights = new[]
+        {
+            PointLight(whisperHouse, new Vector3(0, 2.6f, 1.5f), new Color(1f, 0.65f, 0.35f), 7f, 1.2f),
+            PointLight(whisperHouse, new Vector3(0, 2.6f, -2.2f), new Color(1f, 0.65f, 0.35f), 7f, 0.9f),
+        };
+    }
+
+    /// <summary>Verilen açılarda, köy halkasının dışında boş bir ev yeri arar.</summary>
+    static Vector3 FindHouseSpot(float[] angles, float rMin, float rMax, float size)
+    {
+        foreach (float a in angles)
+            for (float r = rMin; r <= rMax; r += 2f)
+            {
+                var p = Quaternion.Euler(0, a, 0) * new Vector3(0, 0, r);
+                if (IsFree(p, size, 2.5f)) return p;
+            }
+        for (int i = 0; i < 400; i++)
+        {
+            var p = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * new Vector3(0, 0, Random.Range(rMin, rMax + 15f));
+            if (IsFree(p, size, 2.5f)) return p;
+        }
+        return Quaternion.Euler(0, angles[0], 0) * new Vector3(0, 0, rMax);
+    }
+
+    /// <summary>Özel evlerin içindeki kutular (BuildPickups içinden çağrılır).</summary>
+    static void FillSpecialHouses()
+    {
+        if (whisperHouse == null) return;
+        var ev = whisperHouse.GetComponent<WhisperHouse>();
+        var boxes = new List<Container>();
+        int correct = Random.Range(0, 3);
+        for (int i = 0; i < whisperSlots.Count; i++)
+        {
+            var sl = whisperSlots[i];
+            var c = Container.Create(sl.kind, whisperHouse.TransformPoint(sl.pos), whisperHouse.eulerAngles.y + sl.rotY, NextId("kap_"), containerRoot, containerMats, true);
+            if (i < 3)
+            {
+                c.noRandomLoot = true;
+                if (i == correct)
+                {
+                    c.guaranteed.Add(new ItemStack { type = ItemType.Anahtar, count = 1 });
+                    c.guaranteed.Add(new ItemStack { type = ItemType.Tutsu, count = 1 });
+                    c.guaranteed.Add(new ItemStack { type = ItemType.Pil, count = 1 });
+                    ev.realWhisper = c.gameObject.AddComponent<AudioSource>();
+                    ev.realWhisper.playOnAwake = false;
+                }
+                boxes.Add(c);
+            }
+        }
+        ev.boxes = boxes.ToArray();
+        ev.correct = correct;
+    }
+
     static Transform containerRoot;
     static PropMaterials containerMats;
 
@@ -553,18 +644,17 @@ public static class WorldBuilder
         containerRoot = new GameObject("Kaplar").transform;
         containerMats = M.ForRuntime();
         var S = ContainerKind.Sandik; var D = ContainerKind.Dolap; var C = ContainerKind.Cekmece; var F = ContainerKind.Fici;
+        FillSpecialHouses();
 
-        // 1) Köy evleri: arka duvarın dibinde bir dolap ya da çekmece, bazen yan duvarda sandık ya da fıçı.
+        // 1) Köy evleri: dolap, çekmece ve sandıklar evlerin İÇİNDE (yatak odası, oturma odası).
+        //    Kilitli evlerin içi daha zengin. Bazı evlerin sol yan duvarının dışında da bir sandık ya da fıçı var.
         var houseContainers = new List<Container>();
-        foreach (var (t, w, d) in houses)
+        foreach (var (t, o, slots) in houses)
         {
-            // Arka duvar (kapının tersi). Ortadaki pencerenin önüne gelmesin diye yana kayık.
-            var kind = Random.value < 0.5f ? D : C;
-            float x = (Random.value < 0.5f ? -1f : 1f) * w * Random.Range(0.22f, 0.32f);
-            houseContainers.Add(AgainstWall(t, kind, new Vector3(x, 0, -d / 2 - 0.45f), 180f));
-            // Sol yan duvar (sağ tarafta odun yığını var)
-            if (Random.value < 0.55f)
-                houseContainers.Add(AgainstWall(t, Random.value < 0.6f ? S : F, new Vector3(-w / 2 - 0.6f, 0, -d * Random.Range(0.05f, 0.3f)), -90f));
+            foreach (var sl in slots)
+                houseContainers.Add(Container.Create(sl.kind, t.TransformPoint(sl.pos), t.eulerAngles.y + sl.rotY, NextId("kap_"), containerRoot, containerMats, o.locked));
+            if (Random.value < 0.35f)
+                houseContainers.Add(AgainstWall(t, Random.value < 0.6f ? S : F, new Vector3(-o.width / 2 - 0.6f, 0, -o.depth * Random.Range(0.05f, 0.3f)), -90f));
         }
 
         // 2) Çiftlik, mezarlık, kulübe, güney yolu: binaların, çitlerin, mezar taşlarının yanına saklı.

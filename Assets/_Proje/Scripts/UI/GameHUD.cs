@@ -179,6 +179,7 @@ public class GameHUD : MonoBehaviour
             if (d < best) { best = d; next = st; }
         }
         string text = $"<b>{Loc.T("KÖYÜ ONAR", "REPAIR THE VILLAGE")}  {gm.CompletedUpgrades}/{gm.TotalUpgrades}</b>";
+        if (gm.TotalHouses > 0) text += $"   <b>{Loc.T("EVLER", "HOUSES")}  {gm.SolvedHouses}/{gm.TotalHouses}</b>";
         if (next != null)
             text += $"\n{Loc.T("En yakın", "Nearest")}: {next.DisplayName} ({Direction(next.transform.position)}, {Mathf.RoundToInt(best)} m)\n<size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(next)}</size>";
         UI.Shadowed(new Rect(w - 640 * s, 24 * s, 610 * s, 140 * s), text, UI.LabelRight, 2f);
