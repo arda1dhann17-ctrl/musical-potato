@@ -287,6 +287,14 @@ public class GameManager : MonoBehaviour
         CoinPouch.Create(p, amount, null);
     }
 
+    /// <summary>Yerinde bir can kaybı (ev olayları): ışınlanma yok, canavar yine gelir.</summary>
+    public void Hurt()
+    {
+        Health--;
+        Notify();
+        if (Health <= 0) GameFlow.Instance.GameOver();
+    }
+
     /// <summary>Canavar yakaladıktan sonra çağrılır.</summary>
     public void LoseHeart()
     {
