@@ -385,6 +385,8 @@ public class PlayerController : MonoBehaviour
                 int fled = 0;
                 foreach (var m in Monster.All)
                     if (Vector3.Distance(m.transform.position, transform.position) < 18f) { m.Stun(1.5f, false); m.RetreatFar(); fled++; }
+                foreach (var h in RegionHaunt.All.ToArray())
+                    if (Vector3.Distance(h.transform.position, transform.position) < 22f) { h.Repel(); fled++; }
                 AudioManager.Play2D("fisilti", 0.6f, 0.6f);
                 GameHUD.Show(fled > 0 ? Loc.T("Tütsünün dumanı yayıldı... Bir şey çığlık atarak uzaklaştı.", "The incense smoke spread... Something fled, screaming.") : Loc.T("Tütsü yandı. Etrafta kaçıracak bir şey yoktu.", "The incense burned. There was nothing around to drive away."), 3f);
                 break;

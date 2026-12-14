@@ -8,6 +8,8 @@ public class SafeZone : MonoBehaviour
 
     public float radius = 6f;
     public bool active = true;
+    [Tooltip("Finaldeki kuşatmada da korur mu (yalnızca yanan mumlar).")]
+    public bool holdsInSiege;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => All.Clear();
@@ -20,6 +22,7 @@ public class SafeZone : MonoBehaviour
         foreach (var z in All)
         {
             if (!z.active) continue;
+            if (MansionFinal.SiegeRemaining > 0f && !z.holdsInSiege) continue; // finalde sadece mumlar korur
             var d = p - z.transform.position;
             d.y = 0f;
             if (d.magnitude < z.radius + margin) return z;

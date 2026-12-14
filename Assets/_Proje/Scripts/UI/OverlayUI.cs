@@ -70,12 +70,15 @@ public class OverlayUI : MonoBehaviour
         title.normal.textColor = new Color(0.95f, 0.75f, 0.4f);
         UI.Shadowed(new Rect(0, h * 0.2f, w, 140 * s), Loc.T("ŞAFAK SÖKTÜ", "DAWN BREAKS"), title, 4f);
         int mins = Mathf.FloorToInt(GameFlow.Instance.PlayTime / 60f);
-        GUI.Label(new Rect(w * 0.2f, h * 0.2f + 150 * s, w * 0.6f, 160 * s),
-            Loc.T($"Karaçam'ın bütün ışıkları yandı. Çanın sesi vadide yankılandı ve karanlıktaki şeyler ormana çekildi.\n\nSüre: {mins} dakika\n\n<i>Bu bir prototip: hikâyenin devamı ve yorumların için teşekkürler!</i>",
-                  $"Every light in Karaçam is burning. The bell echoed through the valley and the things in the dark withdrew into the forest.\n\nTime: {mins} minutes\n\n<i>This is a prototype: thank you for playing and for your feedback!</i>"),
+        var gm = GameManager.Instance;
+        int rescued = 0;
+        foreach (var hse in HouseEvent.All) if (hse is RescueHouse && hse.Solved) rescued++;
+        GUI.Label(new Rect(w * 0.15f, h * 0.2f + 150 * s, w * 0.7f, 220 * s),
+            Loc.T($"Ahit defteri kül oldu. Kara çamların arasındaki şeyler güneşle birlikte çekildi ve Karaçam'ın borcu silindi.\nKurtardığın köylüler: {rescued}/2   Temizlenen evler: {gm.SolvedHouses}/{gm.TotalHouses}\nElif'i ve \"Bilinmeyen\"in kayıp yıllarını kimse geri getiremedi.\n\nSüre: {mins} dakika\n\n<i>Bu bir prototip: oynadığın ve yorumların için teşekkürler!</i>",
+                  $"The pact ledger is ash. The things among the black pines withdrew with the sun, and Karaçam's debt is cleared.\nVillagers rescued: {rescued}/2   Houses cleansed: {gm.SolvedHouses}/{gm.TotalHouses}\nNo one could bring back Elif, or the lost years of \"the Unknown\".\n\nTime: {mins} minutes\n\n<i>This is a prototype: thank you for playing and for your feedback!</i>"),
             UI.LabelCenter);
         float bw = 460 * s, bh = 70 * s;
         var center = new GUIStyle(UI.Button) { alignment = TextAnchor.MiddleCenter };
-        if (UI.Btn(new Rect((w - bw) / 2f, h * 0.68f, bw, bh), Loc.T("ANA MENÜ", "MAIN MENU"), center)) GameFlow.Instance.ReturnToMenu();
+        if (UI.Btn(new Rect((w - bw) / 2f, h * 0.74f, bw, bh), Loc.T("ANA MENÜ", "MAIN MENU"), center)) GameFlow.Instance.ReturnToMenu();
     }
 }

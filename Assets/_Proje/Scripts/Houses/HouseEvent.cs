@@ -5,7 +5,7 @@ using UnityEngine;
 /// Girilebilen özel evlerin ortak tabanı. Her evin kendi olayı vardır; olay çözülünce ev "temizlenir":
 /// içi ışıklanır, güvenli bölge olur (canavar giremez, fener şarj olur) ve köy biraz canlanır.
 /// </summary>
-public abstract class HouseEvent : MonoBehaviour
+public abstract class HouseEvent : MonoBehaviour, ISpotOwner
 {
     public static readonly List<HouseEvent> All = new List<HouseEvent>();
 

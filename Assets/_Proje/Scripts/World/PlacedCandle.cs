@@ -26,6 +26,7 @@ public class PlacedCandle : MonoBehaviour
         c.flame = Shapes.PointLight(root, new Vector3(0, 0.35f, 0), new Color(1f, 0.72f, 0.38f), 6f, 1.6f);
         c.baseIntensity = c.flame.intensity;
         c.zone = root.gameObject.AddComponent<SafeZone>();
+        c.zone.holdsInSiege = true;
         c.zone.radius = 3.5f;
         c.left = c.seconds;
         return c;

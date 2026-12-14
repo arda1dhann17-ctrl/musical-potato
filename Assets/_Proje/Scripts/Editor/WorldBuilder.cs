@@ -72,6 +72,7 @@ public static class WorldBuilder
             Progress("Orman", 0.6f);
             BuildForest();
             BuildForestContainers();
+            BuildHaunts();
 
             Progress("Oyuncu ve canavarlar", 0.85f);
             var player = BuildPlayer(new Vector3(-8.5f, 0f, -2.5f), -109f);
@@ -636,7 +637,7 @@ public static class WorldBuilder
         width = w, depth = d, wallHeight = 3.0f, roofHeight = Random.Range(1.9f, 2.4f), redRoof = Random.value < 0.4f,
     };
 
-    static EventSpot Spot(HouseEvent owner, Transform parent, string name, Vector3 local, Vector3 size, string key, string tr, string en)
+    static EventSpot Spot(MonoBehaviour owner, Transform parent, string name, Vector3 local, Vector3 size, string key, string tr, string en)
     {
         var s = PropFactory.Spot(parent, name, local, size, key, tr, en);
         s.owner = owner;
@@ -811,6 +812,16 @@ public static class WorldBuilder
         PropFactory.IronFence(village, L(7.5f, 8.5f), L(7.5f, -6f));
         PropFactory.DeadTree(village, L(-5.5f, 7f), 1.4f);
         PropFactory.DeadTree(village, L(6f, 6.5f), 1.2f);
+
+        // İçerisi ve final (Aşama 6)
+        PropFactory.FurnishMansion(mansion, o, out var notePos, out var ledgerPos);
+        var fin = mansion.gameObject.AddComponent<MansionFinal>();
+        fin.boundsCenter = new Vector3(0, 0.45f + 2.2f, 0);
+        fin.boundsHalf = new Vector3(o.width / 2 - 0.15f, 2.3f, o.depth / 2 - 0.15f);
+        fin.note = Spot(fin, mansion, "Olay: Dedenin Notu", notePos, new Vector3(0.6f, 0.4f, 0.6f), "not", "Dedenin notu", "Grandfather's note");
+        fin.ledger = Spot(fin, mansion, "Olay: Ahit Defteri", ledgerPos, new Vector3(0.7f, 0.5f, 0.6f), "defter", "Ahit defteri", "Pact ledger");
+        fin.fireLight = PointLight(mansion, ledgerPos + new Vector3(0, 0.6f, 0), new Color(1f, 0.5f, 0.2f), 9f, 2.2f);
+        fin.fireLight.gameObject.AddComponent<LightFlicker>();
     }
 
     static Transform mansion;
@@ -969,6 +980,37 @@ public static class WorldBuilder
             CoinPouch.Create(OnTerrain(p.Value), Random.Range(2, 5), NextId("akce_"), containerRoot, containerMats);
             Occupy(p.Value, 0.8f);
         }
+    }
+
+    /// <summary>Bölge yaratıkları: mezarlıkta ağlayan kadın, ormanlarda taklitçi, çiftlikte sürünen.</summary>
+    static void BuildHaunts()
+    {
+        var root = new GameObject("Yaratıklar").transform;
+
+        var woman = Group(root, "Ağlayan Kadın", OnTerrain(new Vector3(-14f, 0, 91f)), 180f);
+        var ww = woman.gameObject.AddComponent<WeepingWoman>();
+        ww.nameTr = "Ağlayan kadın"; ww.nameEn = "The weeping woman";
+        ww.center = new Vector3(0, 0, 82f);
+        ww.radius = 23f;
+        ww.body = PropFactory.WeepingWomanBody(woman);
+
+        int n = 0;
+        foreach (var c in new[] { new Vector3(-45f, 0, 45f), new Vector3(55f, 0, 55f) })
+        {
+            var mimic = Group(root, "Taklitçi " + (++n), OnTerrain(c));
+            var mm = mimic.gameObject.AddComponent<Mimic>();
+            mm.nameTr = "Taklitçi"; mm.nameEn = "The mimic";
+            mm.center = c;
+            mm.radius = 30f;
+            mm.body = PropFactory.MimicBody(mimic);
+        }
+
+        var crawl = Group(root, "Sürünen", OnTerrain(new Vector3(62f, 0, -6f)), 0f);
+        var cr = crawl.gameObject.AddComponent<Crawler>();
+        cr.nameTr = "Sürünen"; cr.nameEn = "The crawler";
+        cr.center = new Vector3(55f, 0, -18f);
+        cr.radius = 28f;
+        cr.body = PropFactory.CrawlerBody(crawl);
     }
 
     /// <summary>Ormandaki kaplar: ağaçlar dikildikten sonra ağaç ve kaya diplerine saklanır.</summary>

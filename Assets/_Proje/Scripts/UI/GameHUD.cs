@@ -194,6 +194,22 @@ public class GameHUD : MonoBehaviour
         string text = $"<b>{Loc.T("KÖYÜ ONAR", "REPAIR THE VILLAGE")}  {gm.CompletedUpgrades}/{gm.TotalUpgrades}</b>";
         if (gm.TotalHouses > 0) text += $"   <b>{Loc.T("EVLER", "HOUSES")}  {gm.SolvedHouses}/{gm.TotalHouses}</b>";
         text += $"   <b>{Loc.T("SAYFALAR", "PAGES")}  {gm.LetterCount}/{Letters.Count}</b>";
+        var mansion = MansionFinal.Instance;
+        if (MansionFinal.SiegeRemaining >= 0f)
+        {
+            // Final: gün doğana kalan süre, ekranın üst ortasında büyük
+            float r = Mathf.Max(0f, MansionFinal.SiegeRemaining);
+            var big = new GUIStyle(UI.LabelCenter) { fontSize = (int)(40 * s), fontStyle = FontStyle.Bold };
+            big.normal.textColor = Color.Lerp(new Color(1f, 0.8f, 0.5f), new Color(1f, 0.35f, 0.25f), Mathf.PingPong(Time.time, 1f) * 0.5f);
+            UI.Shadowed(new Rect(0, 60 * s, w, 60 * s), Loc.T("GÜN DOĞANA KADAR DAYAN", "SURVIVE UNTIL DAWN") + $"  {(int)r / 60}:{(int)r % 60:00}", big, 3f);
+            next = null;
+        }
+        else if (mansion != null && gm.LetterCount >= Letters.Count)
+        {
+            float md = Vector3.Distance(mansion.transform.position, player.transform.position);
+            text += $"\n{Loc.T("Dedenin konağına git", "Go to grandfather's mansion")} ({Direction(mansion.transform.position)}, {Mathf.RoundToInt(md)} m)";
+            next = null;
+        }
         if (next != null)
             text += $"\n{Loc.T("En yakın", "Nearest")}: {next.DisplayName} ({Direction(next.transform.position)}, {Mathf.RoundToInt(best)} m)\n<size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(next)}</size>";
         UI.Shadowed(new Rect(w - 640 * s, 24 * s, 610 * s, 140 * s), text, UI.LabelRight, 2f);

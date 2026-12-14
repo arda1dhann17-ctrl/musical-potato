@@ -234,11 +234,11 @@ public class GameManager : MonoBehaviour
 
         if (Won)
         {
-            GameFlow.Instance.Victory();
-            return;
+            // Oyun artık burada bitmiyor: final dedenin konağında
+            GameHUD.Show(Loc.T($"{station.DisplayName} onarıldı! Köyün bütün ışıkları yandı... ama borç hâlâ ödenmedi.\nDedenin konağı seni bekliyor.",
+                               $"{station.DisplayName} repaired! Every light in the village is burning... but the debt is still unpaid.\nGrandfather's mansion is waiting for you."), 8f);
         }
-
-        if (CompletedUpgrades == lightResistAfter)
+        else if (CompletedUpgrades == lightResistAfter)
             GameHUD.Show(Loc.T($"{station.DisplayName} onarıldı! +{station.coinReward} akçe.\nCanavarlar ışığa alıştı: fener onları artık durdurmuyor! Tütsü, tuzak ve ışıklı güvenli yerler işe yarar.",
                                $"{station.DisplayName} repaired! +{station.coinReward} coins.\nThe monsters got used to the light: your flashlight no longer stops them! Use incense, traps and lit safe places."), 8f);
         else
