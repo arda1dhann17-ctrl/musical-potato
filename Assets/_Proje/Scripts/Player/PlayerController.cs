@@ -26,8 +26,12 @@ public class PlayerController : MonoBehaviour
     public float crouchEyeHeight = 1.0f;
 
     [Header("Fener")]
-    public float weakRange = 15f, weakAngle = 40f, weakIntensity = 2.2f;
-    public float strongRange = 28f, strongAngle = 55f, strongIntensity = 3.4f;
+    [Tooltip("Basit fener: menzil (metre), açı (derece), parlaklık.")]
+    public float basicRange = 24f, basicAngle = 52f, basicIntensity = 4.2f;
+    [Tooltip("Dükkândan alınan güçlü el feneri.")]
+    public float bigRange = 36f, bigAngle = 62f, bigIntensity = 5.5f;
+    [Tooltip("Fenerin hemen önünü aydınlatan geniş, yumuşak ışık (ayak ucunu görebilmek için).")]
+    public float spillRange = 8f, spillAngle = 110f, spillIntensity = 1.1f;
 
     [Header("Etkileşim")]
     public float interactDistance = 2.8f;
@@ -56,6 +60,27 @@ public class PlayerController : MonoBehaviour
         controller = GetComponent<CharacterController>();
         if (cam == null) cam = GetComponentInChildren<Camera>();
         eyeHeight = standEyeHeight;
+        SetupFlashlight();
+    }
+
+    Light spill;
+
+    /// <summary>
+    /// Fener her zaman "piksel ışık" olarak çizilsin: köyde çok lamba olunca Unity onu
+    /// düşük kaliteye düşürüyordu ve fener neredeyse hiç aydınlatmıyordu.
+    /// </summary>
+    void SetupFlashlight()
+    {
+        if (flashlight == null) return;
+        flashlight.renderMode = LightRenderMode.ForcePixel;
+        flashlight.shadowNearPlane = 0.4f;
+        var go = new GameObject("Fener Yayılımı");
+        go.transform.SetParent(flashlight.transform, false);
+        spill = go.AddComponent<Light>();
+        spill.type = LightType.Spot;
+        spill.color = flashlight.color;
+        spill.shadows = LightShadows.None;
+        spill.renderMode = LightRenderMode.ForcePixel;
     }
 
     void Update()
@@ -182,9 +207,9 @@ public class PlayerController : MonoBehaviour
         if (flashlight == null) return;
         var gm = GameManager.Instance;
         bool strong = gm.StrongFlashlight;
-        flashlight.range = strong ? strongRange : weakRange;
-        flashlight.spotAngle = strong ? strongAngle : weakAngle;
-        float baseIntensity = strong ? strongIntensity : weakIntensity;
+        flashlight.range = strong ? bigRange : basicRange;
+        flashlight.spotAngle = strong ? bigAngle : basicAngle;
+        float baseIntensity = strong ? bigIntensity : basicIntensity;
 
         if (flashlight.enabled && GameFlow.IsPlaying)
         {
@@ -202,6 +227,14 @@ public class PlayerController : MonoBehaviour
         bool flicker = Time.time < flickerUntil || (battery01 < 0.15f && Random.value < 0.04f);
         flashlight.intensity = baseIntensity * dim * (flicker ? (Random.value < 0.3f ? 0.05f : Random.Range(0.4f, 1f)) : 1f);
         if (GameFlow.State == FlowState.MainMenu || GameFlow.State == FlowState.Story) flashlight.intensity = 0f;
+
+        if (spill != null)
+        {
+            spill.enabled = flashlight.enabled;
+            spill.range = spillRange;
+            spill.spotAngle = spillAngle;
+            spill.intensity = spillIntensity * (baseIntensity > 0f ? flashlight.intensity / baseIntensity : 0f);
+        }
     }
 
     public void Flicker(float seconds) => flickerUntil = Mathf.Max(flickerUntil, Time.time + seconds);

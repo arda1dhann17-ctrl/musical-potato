@@ -41,7 +41,8 @@ public class Atmosphere : MonoBehaviour
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = fogColor * b;
         // Parlaklık arttıkça biraz daha uzağı görürsün
-        RenderSettings.fogDensity = fogDensity / Mathf.Lerp(1f, 1.35f, b - 1f);
+        // (0.8: fenerin aydınlattığı yerler sisin içinde kaybolmasın)
+        RenderSettings.fogDensity = fogDensity * 0.8f / Mathf.Lerp(1f, 1.35f, b - 1f);
         if (moon) moon.intensity = moonIntensity * b;
         foreach (var cam in Camera.allCameras) cam.backgroundColor = RenderSettings.fogColor;
     }

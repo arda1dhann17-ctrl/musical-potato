@@ -718,9 +718,9 @@ public static class WorldBuilder
         flash.transform.SetParent(camGo.transform, false);
         flash.transform.localPosition = new Vector3(0.25f, -0.22f, 0.15f);
         flash.type = LightType.Spot;
-        flash.range = 15f;
-        flash.spotAngle = 40f;
-        flash.intensity = 2.2f;
+        flash.range = 24f;
+        flash.spotAngle = 52f;
+        flash.intensity = 4.2f;
         flash.color = new Color(1f, 0.93f, 0.8f);
         flash.shadows = LightShadows.Soft;
         flash.enabled = true;
