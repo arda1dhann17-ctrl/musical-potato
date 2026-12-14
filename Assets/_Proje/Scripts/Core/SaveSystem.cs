@@ -48,6 +48,7 @@ public class SaveData
     public float battery;
     public bool strongFlashlight;
     public List<ItemStack> items = new List<ItemStack>();
+    public List<int> letters = new List<int>();             // Bulunan mektup sayfaları
 
     public Vector3 playerPosition;
     public float playerRotationY;

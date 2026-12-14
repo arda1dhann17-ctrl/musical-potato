@@ -30,6 +30,7 @@ public static class InputBridge
     static bool KFlashlightPressed() => K != null && K.fKey.wasPressedThisFrame;
     static bool KUsePressed() => K != null && K.qKey.wasPressedThisFrame;
     static bool KPausePressed() => K != null && (K.escapeKey.wasPressedThisFrame || K.pKey.wasPressedThisFrame);
+    static bool KJournalPressed() => K != null && K.jKey.wasPressedThisFrame;
     public static bool ContinuePressed() => (K != null && (K.spaceKey.wasPressedThisFrame || K.enterKey.wasPressedThisFrame)) || (M != null && M.leftButton.wasPressedThisFrame);
     public static bool SkipPressed() => K != null && K.escapeKey.wasPressedThisFrame;
     public static bool ClickPressed() => M != null && M.leftButton.wasPressedThisFrame;
@@ -59,6 +60,7 @@ public static class InputBridge
     static bool KFlashlightPressed() => Input.GetKeyDown(KeyCode.F);
     static bool KUsePressed() => Input.GetKeyDown(KeyCode.Q);
     static bool KPausePressed() => Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P);
+    static bool KJournalPressed() => Input.GetKeyDown(KeyCode.J);
     public static bool ContinuePressed() => Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0);
     public static bool SkipPressed() => Input.GetKeyDown(KeyCode.Escape);
     public static bool ClickPressed() => Input.GetMouseButtonDown(0);
@@ -88,4 +90,5 @@ public static class InputBridge
     public static bool FlashlightPressed() => KFlashlightPressed() || TouchControls.FlashlightPressed;
     public static bool UsePressed() => KUsePressed() || TouchControls.UsePressed;
     public static bool PausePressed() => KPausePressed() || TouchControls.PausePressed;
+    public static bool JournalPressed() => KJournalPressed();
 }

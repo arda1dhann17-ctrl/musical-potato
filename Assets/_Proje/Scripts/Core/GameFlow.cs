@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public enum FlowState { MainMenu, Story, Playing, Paused, Shop, Jumpscare, GameOver, Victory }
+public enum FlowState { MainMenu, Story, Playing, Paused, Shop, Jumpscare, GameOver, Victory, Journal }
 
 /// <summary>
 /// Oyunun akışı: ana menü → hikaye → oyun → duraklatma / dükkân / ölüm / zafer.
@@ -133,6 +133,26 @@ public class GameFlow : MonoBehaviour
 
     public void CloseShop() => Resume();
 
+    /// <summary>Dedenin defterini açar (oyun durur). page: gösterilecek sayfa (-1: son seçilen).</summary>
+    public void OpenJournal(int page = -1)
+    {
+        if (state != FlowState.Playing && state != FlowState.Paused) return;
+        if (page >= 0) JournalUI.SelectedPage = page;
+        state = FlowState.Journal;
+        Time.timeScale = 0f;
+        SetCursor(false);
+        AudioManager.Play2D("tik", 0.4f, 0.7f);
+    }
+
+    public void CloseJournal()
+    {
+        if (state != FlowState.Journal) return;
+        state = FlowState.Playing;
+        Time.timeScale = 1f;
+        SetCursor(true);
+        relockUntil = Time.unscaledTime + 1.2f;
+    }
+
     public void SetJumpscare(bool on)
     {
         if (on && state == FlowState.Playing) state = FlowState.Jumpscare;
@@ -194,6 +214,7 @@ public class GameFlow : MonoBehaviour
                 autosaveTimer -= Time.deltaTime;
                 if (autosaveTimer <= 0f) { autosaveTimer = autosaveInterval; SaveNow(); }
                 if (InputBridge.PausePressed()) Pause();
+                else if (InputBridge.JournalPressed()) OpenJournal();
                 // Tarayıcıda fare kilidi kaybolursa tıklayınca geri al
                 if (Cursor.lockState != CursorLockMode.Locked && (InputBridge.ClickPressed() || Time.unscaledTime < relockUntil)) SetCursor(true);
                 break;
@@ -202,6 +223,9 @@ public class GameFlow : MonoBehaviour
                 break;
             case FlowState.Shop:
                 if (InputBridge.PausePressed()) CloseShop();
+                break;
+            case FlowState.Journal:
+                if (InputBridge.PausePressed() || InputBridge.JournalPressed()) CloseJournal();
                 break;
         }
 

@@ -61,6 +61,21 @@ public class GameManager : MonoBehaviour
 
     readonly Dictionary<ItemType, int> items = new Dictionary<ItemType, int>();
     readonly HashSet<string> collected = new HashSet<string>();
+    readonly HashSet<int> letters = new HashSet<int>();
+
+    public int LetterCount => letters.Count;
+    public bool HasLetter(int i) => letters.Contains(i);
+
+    /// <summary>Dedenin mektubundan bir sayfa bulundu: defter o sayfada açılır.</summary>
+    public void FoundLetter(int i)
+    {
+        if (i < 0 || !letters.Add(i)) return;
+        AudioManager.Play2D("fisilti", 0.4f, 0.7f);
+        GameHUD.Show(Loc.T($"Dedenin mektubundan bir sayfa buldun! ({letters.Count}/{Letters.Count})   [J] defter",
+                           $"You found a page of grandfather's letter! ({letters.Count}/{Letters.Count})   [J] journal"), 5f);
+        Notify();
+        GameFlow.Instance.OpenJournal(i);
+    }
     int spawnedExtraMonsters;
 
     public event Action Changed;
@@ -293,6 +308,7 @@ public class GameManager : MonoBehaviour
             totalUpgrades = TotalUpgrades,
         };
         foreach (var kv in items) d.items.Add(new ItemStack { type = kv.Key, count = kv.Value });
+        d.letters.AddRange(letters);
         d.collected.AddRange(collected);
         foreach (var p in Pickup.All)
             if (p is CoinPouch c && string.IsNullOrEmpty(c.id))
@@ -311,6 +327,8 @@ public class GameManager : MonoBehaviour
         StrongFlashlight = d.strongFlashlight;
         items.Clear();
         foreach (var it in d.items) items[it.type] = it.count;
+        letters.Clear();
+        if (d.letters != null) foreach (var l in d.letters) letters.Add(l);
 
         collected.Clear();
         foreach (var id in d.collected) collected.Add(id);

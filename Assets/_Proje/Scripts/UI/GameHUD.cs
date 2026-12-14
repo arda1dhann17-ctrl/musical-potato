@@ -112,7 +112,7 @@ public class GameHUD : MonoBehaviour
             UI.Panel(r);
             GUI.Label(new Rect(r.x + 20 * s, r.y + 12 * s, r.width - 40 * s, r.height - 20 * s), touch
                 ? Loc.T("<b>KONTROLLER</b>\nSol alt: parmakla yürü\nSağda kaydır: etrafa bak\nETKİLEŞ: al / onar · FENER\nEŞYA: seç · KULLAN · II: duraklat", "<b>CONTROLS</b>\nBottom left: drag to walk\nSwipe right side: look around\nACT: take / repair · LIGHT\nITEM: select · USE · II: pause")
-                : Loc.T("<b>KONTROLLER</b>\nWASD yürü · Shift koş · C çömel (çimenlikte saklanır)\nE etkileşim · F fener\n1-9 / tekerlek eşya seç · Q kullan\nEsc duraklat", "<b>CONTROLS</b>\nWASD walk · Shift run · C crouch (hide in tall grass)\nE interact · F flashlight\n1-9 / wheel select item · Q use\nEsc pause"), UI.LabelSmall);
+                : Loc.T("<b>KONTROLLER</b>\nWASD yürü · Shift koş · C çömel (çimenlikte saklanır)\nE etkileşim · F fener · J defter\n1-9 / tekerlek eşya seç · Q kullan\nEsc duraklat", "<b>CONTROLS</b>\nWASD walk · Shift run · C crouch (hide in tall grass)\nE interact · F flashlight · J journal\n1-9 / wheel select item · Q use\nEsc pause"), UI.LabelSmall);
         }
     }
 
@@ -180,6 +180,7 @@ public class GameHUD : MonoBehaviour
         }
         string text = $"<b>{Loc.T("KÖYÜ ONAR", "REPAIR THE VILLAGE")}  {gm.CompletedUpgrades}/{gm.TotalUpgrades}</b>";
         if (gm.TotalHouses > 0) text += $"   <b>{Loc.T("EVLER", "HOUSES")}  {gm.SolvedHouses}/{gm.TotalHouses}</b>";
+        text += $"   <b>{Loc.T("SAYFALAR", "PAGES")}  {gm.LetterCount}/{Letters.Count}</b>";
         if (next != null)
             text += $"\n{Loc.T("En yakın", "Nearest")}: {next.DisplayName} ({Direction(next.transform.position)}, {Mathf.RoundToInt(best)} m)\n<size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(next)}</size>";
         UI.Shadowed(new Rect(w - 640 * s, 24 * s, 610 * s, 140 * s), text, UI.LabelRight, 2f);

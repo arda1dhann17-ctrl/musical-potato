@@ -16,6 +16,8 @@ public class Door : MonoBehaviour, IInteractable
     [Tooltip("Açıkken kanadın Y açısı (içeri doğru açılır).")]
     public float openAngle = 100f;
     public bool locked;
+    [Tooltip("0'dan büyükse: kilit anahtarla değil, bu kadar mektup sayfası bulununca açılır (dedenin konağı).")]
+    public int requiredLetters;
     public bool isOpen;
 
     float angle, monsterPush;
@@ -36,6 +38,9 @@ public class Door : MonoBehaviour, IInteractable
     {
         get
         {
+            if (locked && requiredLetters > 0)
+                return Loc.T($"[E] Mühürlü kapı  (dedenin mektup sayfaları {GameManager.Instance.LetterCount}/{requiredLetters})",
+                             $"[E] Sealed door  (grandfather's letter pages {GameManager.Instance.LetterCount}/{requiredLetters})");
             if (locked) return Loc.T("[E] Kilitli kapı  (anahtar ya da maymuncuk gerekir)", "[E] Locked door  (needs a key or a lockpick)");
             return isOpen ? Loc.T("[E] Kapıyı kapat", "[E] Close the door") : Loc.T("[E] Kapıyı aç", "[E] Open the door");
         }
@@ -44,7 +49,19 @@ public class Door : MonoBehaviour, IInteractable
     public void Interact(PlayerController player)
     {
         var gm = GameManager.Instance;
-        if (locked)
+        if (locked && requiredLetters > 0)
+        {
+            if (gm.LetterCount < requiredLetters)
+            {
+                AudioManager.Play2D("fisilti", 0.4f, 0.6f);
+                GameHUD.Show(Loc.T($"Kapı kıpırdamıyor. Üstünde dedenin el yazısı: \"Yedi sayfayı getir.\" ({gm.LetterCount}/{requiredLetters})",
+                                   $"The door won't budge. In grandfather's handwriting: \"Bring the seven pages.\" ({gm.LetterCount}/{requiredLetters})"), 4f);
+                return;
+            }
+            GameHUD.Show(Loc.T("Sayfalar ellerinde ısındı... Mühür çözüldü.", "The pages grew warm in your hands... The seal is broken."), 4f);
+            Unlock(true);
+        }
+        else if (locked)
         {
             if (gm.HasItem(ItemType.Anahtar))
             {
@@ -89,7 +106,7 @@ public class Door : MonoBehaviour, IInteractable
     /// <summary>Canavar kapıya yüklendi. Bir süre sonra kapıyı kırıp açar.</summary>
     public void MonsterPush(float dt)
     {
-        if (isOpen) return;
+        if (isOpen || requiredLetters > 0) return;
         if (monsterPush <= 0f) AudioManager.PlayAt("cekic", transform.position + Vector3.up, 0.9f, 30f, 0.5f);
         monsterPush += dt;
         if (monsterPush < 1.5f) return;

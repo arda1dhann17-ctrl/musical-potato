@@ -42,6 +42,8 @@ public class OverlayUI : MonoBehaviour
         y += bh + gap;
         if (UI.Btn(new Rect(x, y, bw, bh), Loc.T("KAYDET", "SAVE"), center)) GameFlow.Instance.SaveNow();
         y += bh + gap;
+        if (UI.Btn(new Rect(x, y, bw, bh), Loc.T("DEFTER (J)", "JOURNAL (J)"), center)) GameFlow.Instance.OpenJournal();
+        y += bh + gap;
         if (UI.Btn(new Rect(x, y, bw, bh), Loc.T("AYARLAR", "SETTINGS"), center)) inSettings = true;
         y += bh + gap;
         if (UI.Btn(new Rect(x, y, bw, bh), Loc.T("ANA MENÜ", "MAIN MENU"), center)) GameFlow.Instance.ReturnToMenu();

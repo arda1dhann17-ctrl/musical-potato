@@ -22,6 +22,8 @@ public class Container : MonoBehaviour, IInteractable
     public List<ItemStack> guaranteed = new List<ItemStack>();
     [Tooltip("Rastgele içerik yok, sadece kesin eşyalar (ev olaylarındaki kutular).")]
     public bool noRandomLoot;
+    [Tooltip("İçinden dedenin mektubunun bu sayfası çıkar (-1: yok).")]
+    public int letterPage = -1;
 
     /// <summary>Kap açıldığında (ev olayları dinler).</summary>
     public event System.Action<Container> OnOpened;
@@ -134,6 +136,7 @@ public class Container : MonoBehaviour, IInteractable
         GameManager.Instance.MarkCollected(id);
         GiveLoot();
         OnOpened?.Invoke(this);
+        if (letterPage >= 0) GameManager.Instance.FoundLetter(letterPage);
     }
 
     /// <summary>Görünüşü açık hale getirir (kayıttan yüklerken de kullanılır).</summary>

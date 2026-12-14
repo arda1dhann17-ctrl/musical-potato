@@ -583,7 +583,42 @@ public static class WorldBuilder
             PointLight(whisperHouse, new Vector3(0, 2.6f, 1.5f), new Color(1f, 0.65f, 0.35f), 7f, 1.2f),
             PointLight(whisperHouse, new Vector3(0, 2.6f, -2.2f), new Color(1f, 0.65f, 0.35f), 7f, 0.9f),
         };
+
+        BuildMansion(village);
     }
+
+    /// <summary>
+    /// Dedenin konağı: köyün kuzeydoğusunda, baştan görünen büyük taş ev.
+    /// Kapısı yedi mektup sayfası bulununca açılır; final orada geçer (Aşama 6).
+    /// </summary>
+    static void BuildMansion(Transform village)
+    {
+        var o = new PropFactory.HouseOptions
+        {
+            width = 11f, depth = 9f, wallHeight = 4.4f, roofHeight = 3.4f, redRoof = true,
+            abandoned = true, lit = false, enterable = true, locked = true, wall = M.darkStone,
+        };
+        var p = FindHouseSpot(new[] { 35f, 25f, 45f, 55f, 15f }, 46f, 62f, 8.5f);
+        mansion = PropFactory.House(village, "Dedenin Konağı", OnTerrainMin(p, 7f), FaceCenter(p), o);
+        mansionOptions = o;
+        Occupy(p, 12f);
+        foreach (var door in mansion.GetComponentsInChildren<Door>())
+        {
+            door.id = "kapi_konak";
+            door.requiredLetters = Letters.Count;
+        }
+        // Önünde paslı demir çit ve kapı, iki kuru ağaç
+        Vector3 L(float x, float z) => OnTerrain(mansion.TransformPoint(new Vector3(x, 0, z)));
+        PropFactory.IronFence(village, L(-7.5f, 8.5f), L(-1.6f, 8.5f));
+        PropFactory.IronFence(village, L(1.6f, 8.5f), L(7.5f, 8.5f));
+        PropFactory.IronFence(village, L(-7.5f, 8.5f), L(-7.5f, -6f));
+        PropFactory.IronFence(village, L(7.5f, 8.5f), L(7.5f, -6f));
+        PropFactory.DeadTree(village, L(-5.5f, 7f), 1.4f);
+        PropFactory.DeadTree(village, L(6f, 6.5f), 1.2f);
+    }
+
+    static Transform mansion;
+    static PropFactory.HouseOptions mansionOptions;
 
     /// <summary>Verilen açılarda, köy halkasının dışında boş bir ev yeri arar.</summary>
     static Vector3 FindHouseSpot(float[] angles, float rMin, float rMax, float size)
@@ -618,6 +653,7 @@ public static class WorldBuilder
                 c.noRandomLoot = true;
                 if (i == correct)
                 {
+                    c.letterPage = 0; // dedenin mektubunun 1. sayfası
                     c.guaranteed.Add(new ItemStack { type = ItemType.Anahtar, count = 1 });
                     c.guaranteed.Add(new ItemStack { type = ItemType.Tutsu, count = 1 });
                     c.guaranteed.Add(new ItemStack { type = ItemType.Pil, count = 1 });
@@ -872,6 +908,7 @@ public static class WorldBuilder
         go.AddComponent<StoryUI>();
         go.AddComponent<ShopUI>();
         go.AddComponent<OverlayUI>();
+        go.AddComponent<JournalUI>();
         return go;
     }
 
