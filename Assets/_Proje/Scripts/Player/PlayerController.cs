@@ -32,6 +32,9 @@ public class PlayerController : MonoBehaviour
     public float bigRange = 36f, bigAngle = 62f, bigIntensity = 5.5f;
     [Tooltip("Fenerin hemen önünü aydınlatan geniş, yumuşak ışık (ayak ucunu görebilmek için).")]
     public float spillRange = 8f, spillAngle = 110f, spillIntensity = 1.1f;
+    [Tooltip("Pil bitince fener sönmez: bu menzil ve parlaklıkla zayıf, titrek yanar. Canavarı kaçıramaz.")]
+    public float weakRange = 7f, weakIntensity = 1.4f;
+    public Color weakColor = new Color(1f, 0.62f, 0.3f);
 
     [Header("Etkileşim")]
     public float interactDistance = 2.8f;
@@ -50,10 +53,17 @@ public class PlayerController : MonoBehaviour
     /// <summary>Jumpscare sırasında kontrol kapanır.</summary>
     public bool Frozen { get; set; }
     public bool FlashlightOn => flashlight != null && flashlight.enabled;
+    /// <summary>Pil bitmiş, fener zayıf yanıyor.</summary>
+    public bool WeakLight => GameManager.Instance != null && GameManager.Instance.Battery <= 0f;
+    /// <summary>Fenerin ışığı şu an canavarı korkutacak kadar güçlü mü? (Pil bitmişse ya da titreyip söndüğü anda hayır.)</summary>
+    public bool LightScares => FlashlightOn && !WeakLight && !flickeringDark;
+    /// <summary>Güvenli bir yerde (onarılmış yer, dükkân) ve pil şarj oluyor.</summary>
+    public bool Charging { get; private set; }
 
     CharacterController controller;
     float pitch, verticalVelocity, shakeTime, shakeStrength, flickerUntil, stepTimer, bobPhase, eyeHeight;
-    bool exhausted;
+    bool exhausted, flickeringDark, deadWarned;
+    Color normalColor;
 
     void Awake()
     {
@@ -73,6 +83,7 @@ public class PlayerController : MonoBehaviour
     {
         if (flashlight == null) return;
         flashlight.renderMode = LightRenderMode.ForcePixel;
+        normalColor = flashlight.color;
         flashlight.shadowNearPlane = 0.4f;
         var go = new GameObject("Fener Yayılımı");
         go.transform.SetParent(flashlight.transform, false);
@@ -94,7 +105,7 @@ public class PlayerController : MonoBehaviour
             UpdateInteraction();
             if (InputBridge.FlashlightPressed() && flashlight)
             {
-                flashlight.enabled = !flashlight.enabled && GameManager.Instance.Battery > 0f;
+                flashlight.enabled = !flashlight.enabled; // pil bitse de zayıf yanar
                 AudioManager.Play2D("tik", 0.6f, 0.7f);
             }
         }
@@ -211,28 +222,54 @@ public class PlayerController : MonoBehaviour
         flashlight.spotAngle = strong ? bigAngle : basicAngle;
         float baseIntensity = strong ? bigIntensity : basicIntensity;
 
-        if (flashlight.enabled && GameFlow.IsPlaying)
+        // Güvenli yerde (onarılmış yerler, dükkân) pil yavaşça %60'a kadar dolar ve harcanmaz.
+        bool safeSpot = GameFlow.IsPlaying && (SafeZone.At(transform.position) != null || ShopCounter.Near(transform.position));
+        Charging = safeSpot && gm.Battery < gm.safeChargeCap;
+        if (safeSpot)
+        {
+            gm.ChargeAtSafeSpot(Time.deltaTime);
+        }
+        else if (flashlight.enabled && GameFlow.IsPlaying)
         {
             gm.DrainBattery(Time.deltaTime);
-            if (gm.Battery <= 0f)
+            if (gm.Battery <= 0f && !deadWarned)
             {
-                flashlight.enabled = false;
-                GameHUD.Show(Loc.T("Fenerin pili bitti! Dükkândan pil alabilirsin.", "Your flashlight is dead! You can buy batteries at the shop."), 4f);
+                deadWarned = true;
+                GameHUD.Show(Loc.T("Fenerin pili bitti! Işık artık çok zayıf, canavarı kaçıramaz.\nPil bul, dükkândan al ya da güvenli bir yerde bekle.",
+                                   "Your flashlight battery is dead! The light is very weak now and won't scare the monster.\nFind or buy a battery, or wait in a safe place."), 5f);
             }
         }
+        if (gm.Battery > 0f) deadWarned = false;
 
-        // Pil azken ve canavar yakınken titrer, pil azaldıkça kararır.
         float battery01 = gm.Battery / 100f;
-        float dim = Mathf.Lerp(0.45f, 1f, Mathf.Clamp01(battery01 * 3f));
-        bool flicker = Time.time < flickerUntil || (battery01 < 0.15f && Random.value < 0.04f);
-        flashlight.intensity = baseIntensity * dim * (flicker ? (Random.value < 0.3f ? 0.05f : Random.Range(0.4f, 1f)) : 1f);
+        if (gm.Battery <= 0f)
+        {
+            // Zayıf fener: kısa menzil, turuncu, sürekli titrer.
+            flashlight.range = weakRange;
+            flashlight.color = weakColor;
+            float noise = Mathf.PerlinNoise(Time.time * 7f, 0.3f);
+            bool drop = Random.value < 0.05f;
+            flashlight.intensity = weakIntensity * (drop ? 0.1f : Mathf.Lerp(0.35f, 1f, noise));
+            flickeringDark = true;
+        }
+        else
+        {
+            // Pil azken ve canavar yakınken titrer, pil azaldıkça kararır.
+            flashlight.color = normalColor;
+            float dim = Mathf.Lerp(0.45f, 1f, Mathf.Clamp01(battery01 * 3f));
+            bool flicker = Time.time < flickerUntil || (battery01 < 0.15f && Random.value < 0.04f);
+            float f = flicker ? (Random.value < 0.3f ? 0.05f : Random.Range(0.4f, 1f)) : 1f;
+            flashlight.intensity = baseIntensity * dim * f;
+            flickeringDark = f < 0.3f; // söndüğü kısa anda canavarı korkutmaz
+        }
         if (GameFlow.State == FlowState.MainMenu || GameFlow.State == FlowState.Story) flashlight.intensity = 0f;
 
         if (spill != null)
         {
             spill.enabled = flashlight.enabled;
-            spill.range = spillRange;
             spill.spotAngle = spillAngle;
+            spill.color = flashlight.color;
+            spill.range = gm.Battery <= 0f ? weakRange * 0.6f : spillRange;
             spill.intensity = spillIntensity * (baseIntensity > 0f ? flashlight.intensity / baseIntensity : 0f);
         }
     }
@@ -327,9 +364,12 @@ public class PlayerController : MonoBehaviour
                 break;
 
             case ItemType.Pil:
-                gm.RechargeBattery();
+            case ItemType.PilKucuk:
+                if (gm.Battery >= 99.5f) { GameHUD.Show(Loc.T("Fenerin pili zaten dolu.", "Your flashlight is already full."), 2f); return; }
+                if (t == ItemType.Pil) gm.RechargeBattery(); else gm.AddBattery(50f);
                 AudioManager.Play2D("tik", 0.8f, 0.8f);
-                GameHUD.Show(Loc.T("Fenerin pili doldu.", "Flashlight recharged."), 2f);
+                GameHUD.Show(t == ItemType.Pil ? Loc.T("Fenerin pili doldu.", "Flashlight recharged.")
+                                               : Loc.T($"Fenerin pili %{Mathf.RoundToInt(gm.Battery)} oldu.", $"Flashlight battery is now {Mathf.RoundToInt(gm.Battery)}%."), 2f);
                 break;
 
             case ItemType.Tutsu:

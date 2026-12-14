@@ -88,7 +88,7 @@ public class Monster : MonoBehaviour
 
         bool resistant = GameManager.Instance != null && GameManager.Instance.MonstersLightResistant;
         bool lit = hunting && player.IsLighting(Chest);
-        bool scaredByLight = lit && !resistant;
+        bool scaredByLight = lit && !resistant && player.LightScares; // zayıf (pili bitmiş) fener korkutmaz
         bool hidden = hunting && player.HiddenInGrass;
         bool canSee = hunting && !hidden && dist < (player.FlashlightOn ? sightRangeLit : sightRangeDark) && HasLineOfSight();
         bool watched = hunting && dist < 32f && player.IsLookingAt(Chest) && HasLineOfSight();

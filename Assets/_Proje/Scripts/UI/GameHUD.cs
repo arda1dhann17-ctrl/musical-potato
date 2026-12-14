@@ -134,8 +134,13 @@ public class GameHUD : MonoBehaviour
         // Pil
         float b = gm.Battery / 100f;
         var bc = Color.Lerp(new Color(0.8f, 0.15f, 0.1f), new Color(0.75f, 0.7f, 0.35f), b * 2f);
-        GUI.Label(new Rect(x, y - 6 * s, 140 * s, 30 * s), player.FlashlightOn ? Loc.T("Fener", "Light") : Loc.T("Fener (kapalı)", "Light (off)"), UI.LabelSmall);
+        string lightLabel = !player.FlashlightOn ? Loc.T("Fener (kapalı)", "Light (off)")
+                          : player.WeakLight ? Loc.T("Fener (zayıf)", "Light (weak)")
+                          : Loc.T("Fener", "Light");
+        GUI.Label(new Rect(x, y - 6 * s, 140 * s, 30 * s), lightLabel, UI.LabelSmall);
         UI.Bar(new Rect(x + 150 * s, y, 180 * s, 16 * s), b, bc);
+        if (player.Charging)
+            GUI.Label(new Rect(x + 340 * s, y - 6 * s, 200 * s, 30 * s), $"<color=#e0c46a>{Loc.T("şarj oluyor", "charging")} ({Mathf.RoundToInt(gm.safeChargeCap)}%)</color>", UI.LabelSmall);
         y += 28 * s;
 
         if (player.Stamina01 < 0.999f)

@@ -113,6 +113,21 @@ public class GameManager : MonoBehaviour
 
     public void RechargeBattery() { Battery = 100f; Notify(); }
 
+    /// <summary>Pili verilen miktar kadar doldurur (en fazla %100).</summary>
+    public void AddBattery(float amount) { Battery = Mathf.Min(100f, Battery + amount); Notify(); }
+
+    [Tooltip("Güvenli bölgede (onarılmış yerler, dükkân) pil en fazla yüzde kaça kadar dolar.")]
+    public float safeChargeCap = 60f;
+    [Tooltip("Güvenli bölgede pil dakikada yüzde kaç dolar.")]
+    public float safeChargePerMinute = 20f;
+
+    /// <summary>Güvenli bölgede yavaş şarj. Sınıra ulaşınca durur; tam dolum için pil gerekir.</summary>
+    public void ChargeAtSafeSpot(float seconds)
+    {
+        if (Battery >= safeChargeCap) return;
+        Battery = Mathf.Min(safeChargeCap, Battery + safeChargePerMinute * seconds / 60f);
+    }
+
     // ---------- Eşyalar ----------
 
     public int ItemCount(ItemType t) => items.TryGetValue(t, out var n) ? n : 0;

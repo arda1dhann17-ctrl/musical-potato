@@ -15,6 +15,7 @@ public enum ItemType
     Halat,          // Kuyu ve çan için
     Tutsu,          // Yakındaki canavarları kaçırır
     IlkYardim,      // 1 can verir
+    PilKucuk,       // Feneri yarıya kadar doldurur (kayıtlar bozulmasın diye en sonda)
 }
 
 public class ItemInfo
@@ -40,7 +41,7 @@ public static class ItemDB
 
     public static readonly ItemType[] ShopOrder =
     {
-        ItemType.Tuzak, ItemType.TuzakIp, ItemType.ElFeneri, ItemType.Pil,
+        ItemType.Tuzak, ItemType.TuzakIp, ItemType.ElFeneri, ItemType.PilKucuk, ItemType.Pil,
         ItemType.TamirCantasi, ItemType.Civi, ItemType.Cekic, ItemType.Halat,
         ItemType.Tutsu, ItemType.IlkYardim,
     };
@@ -53,8 +54,10 @@ public static class ItemDB
             12, usable: true, color: new Color(0.75f, 0.6f, 0.35f), icon: "İP");
         Add(ItemType.ElFeneri, "EL FENERİ", "Daha uzağa ve geniş aydınlatan güçlü fener. Pili de daha yavaş biter.",
             60, permanent: true, color: new Color(1f, 0.9f, 0.5f), icon: "FN");
-        Add(ItemType.Pil, "PİL", "Fenerini tamamen doldurur (Q).",
-            10, usable: true, color: new Color(0.4f, 0.8f, 0.4f), icon: "PL");
+        Add(ItemType.PilKucuk, "KÜÇÜK PİL", "Fenerinin pilini yarısı kadar doldurur (Q).",
+            5, usable: true, color: new Color(0.35f, 0.65f, 0.35f), icon: "pl");
+        Add(ItemType.Pil, "BÜYÜK PİL", "Fenerini tamamen doldurur (Q).",
+            15, usable: true, color: new Color(0.4f, 0.8f, 0.4f), icon: "PL");
         Add(ItemType.TamirCantasi, "TAMİR ÇANTASI", "Fener direği ve değirmen gibi mekanik onarımlarda harcanır.",
             18, color: new Color(0.8f, 0.3f, 0.25f), icon: "TÇ");
         Add(ItemType.Civi, "ÇİVİ", "Ahşap onarımlarda harcanır. 5'li paket.",
@@ -72,7 +75,8 @@ public static class ItemDB
         En(ItemType.Tuzak, "TRAP", "TP", "Iron bear trap. Place it on the ground (Q); it wounds the monster that steps on it and drives it away. Single use.");
         En(ItemType.TuzakIp, "TRIP WIRE", "TW", "Alarm rope with bells. Stretch it across a path (Q); if the monster crosses it, the bell rings and you learn where it is.");
         En(ItemType.ElFeneri, "FLASHLIGHT", "FL", "A stronger flashlight that lights farther and wider. Its battery also lasts longer.");
-        En(ItemType.Pil, "BATTERY", "BT", "Fully recharges your flashlight (Q).");
+        En(ItemType.PilKucuk, "SMALL BATTERY", "bt", "Recharges your flashlight by half (Q).");
+        En(ItemType.Pil, "LARGE BATTERY", "BT", "Fully recharges your flashlight (Q).");
         En(ItemType.TamirCantasi, "REPAIR KIT", "RK", "Used up in mechanical repairs such as lamp posts and the windmill.");
         En(ItemType.Civi, "NAILS", "NL", "Used up in wooden repairs. Pack of 5.");
         En(ItemType.Cekic, "HAMMER", "HM", "Needed for wooden repairs. Never wears out.");
