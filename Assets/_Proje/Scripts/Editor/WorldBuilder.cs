@@ -7,7 +7,7 @@ using static Shapes;
 /// <summary>
 /// Unity menüsünden "korkuOyn > Oyun sahnesini oluştur" ile bütün köyü kurar:
 /// arazi, orman, köy, şapel ve mezarlık, çiftlik ve değirmen, avcı kulübesi,
-/// onarım noktaları, erzaklar, canavarlar, oyuncu, menüler ve sesler.
+/// onarım noktaları, kaplar (sandık, dolap...), canavarlar, oyuncu, menüler ve sesler.
 /// Sahne her seferinde baştan kurulur (aynı tohumla aynı köy çıkar).
 /// </summary>
 public static class WorldBuilder
@@ -61,7 +61,7 @@ public static class WorldBuilder
             Progress("Orman kulübesi", 0.5f);
             BuildCabin(village);
 
-            Progress("Erzaklar ve akçeler", 0.55f);
+            Progress("Sandıklar ve dolaplar", 0.55f);
             BuildPickups();
 
             Progress("Uzun çimenlikler", 0.58f);
@@ -281,7 +281,7 @@ public static class WorldBuilder
 
     // ================= KÖY =================
 
-    static UpgradeStation MakeStation(Transform parent, string id, string name, Vector3 pos, float rotY, int supplies,
+    static UpgradeStation MakeStation(Transform parent, string id, string name, Vector3 pos, float rotY,
                                       ItemRequirement[] items, ItemType[] tools, int reward, float safeRadius,
                                       Vector3 colliderCenter, Vector3 colliderSize)
     {
@@ -293,7 +293,6 @@ public static class WorldBuilder
         var st = t.gameObject.AddComponent<UpgradeStation>();
         st.id = id;
         st.displayName = name;
-        st.requiredSupplies = supplies;
         st.requiredItems = new List<ItemRequirement>(items ?? new ItemRequirement[0]);
         st.requiredTools = new List<ItemType>(tools ?? new ItemType[0]);
         st.coinReward = reward;
@@ -320,8 +319,8 @@ public static class WorldBuilder
             Box(square, new Vector3(p.x, 0.03f, p.y), new Vector3(Random.Range(0.4f, 0.8f), 0.08f, Random.Range(0.4f, 0.8f)), Random.value < 0.5f ? M.cobble : M.stone, new Vector3(0, Random.Range(0, 90), 0));
         }
 
-        var well = MakeStation(village, "kuyu", "Kuyu", OnTerrain(Vector3.zero), 0f, 3,
-            new[] { Req(ItemType.Halat, 1) }, null, 3, 6f, new Vector3(0, 1f, 0), new Vector3(3f, 2f, 3f));
+        var well = MakeStation(village, "kuyu", "Kuyu", OnTerrain(Vector3.zero), 0f,
+            new[] { Req(ItemType.Halat, 1), Req(ItemType.Tahta, 2) }, null, 3, 6f, new Vector3(0, 1f, 0), new Vector3(3f, 2f, 3f));
         PropFactory.WellBroken(well.brokenVisual.transform);
         PropFactory.WellFixed(well.fixedVisual.transform);
         Occupy(Vector3.zero, 3f);
@@ -380,10 +379,9 @@ public static class WorldBuilder
         {
             var p = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * new Vector3(0, 0, Random.Range(11f, 36f));
             if (!IsFree(p, 0.8f, 1.2f)) continue;
-            int k = Random.Range(0, 4);
-            if (k == 0) PropFactory.Barrel(village, OnTerrain(p), Random.Range(0, 360));
-            else if (k == 1) PropFactory.Crate(village, OnTerrain(p), Random.Range(0, 360), Random.Range(0.6f, 1f));
-            else if (k == 2) PropFactory.Sack(village, OnTerrain(p));
+            // Açılamayan fıçı ve sandık koymuyoruz (açılanlarla karışmasın); onlar Toplanabilirler bölümünde.
+            int k = Random.Range(0, 2);
+            if (k == 0) PropFactory.Sack(village, OnTerrain(p));
             else PropFactory.WoodPile(village, OnTerrain(p), Random.Range(0, 360));
             Occupy(p, 1.2f);
         }
@@ -414,7 +412,7 @@ public static class WorldBuilder
 
     static void LampStation(Transform parent, string id, string name, Vector3 pos, int reward)
     {
-        var st = MakeStation(parent, id, name, OnTerrain(pos), 0f, 2, new[] { Req(ItemType.TamirCantasi, 1) }, null, reward, 7f,
+        var st = MakeStation(parent, id, name, OnTerrain(pos), 0f, new[] { Req(ItemType.TamirCantasi, 1), Req(ItemType.GazYagi, 1) }, null, reward, 7f,
             new Vector3(0, 1.5f, 0), new Vector3(1.2f, 3f, 1.2f));
         PropFactory.LampPostBroken(st.brokenVisual.transform);
         PropFactory.LampPostFixed(st.fixedVisual.transform, out _);
@@ -424,8 +422,8 @@ public static class WorldBuilder
     static void RuinStation(Transform parent, string id, string name, Vector3 pos)
     {
         var o = new PropFactory.HouseOptions { width = 6f, depth = 6.5f, wallHeight = 3f, roofHeight = 2.2f, lit = true, redRoof = true };
-        var st = MakeStation(parent, id, name, OnTerrainMin(pos, 4f), FaceCenter(pos), 5,
-            new[] { Req(ItemType.Civi, 6) }, new[] { ItemType.Cekic }, 5, 8f, new Vector3(0, 1.5f, 0f), new Vector3(7.6f, 3f, 8.2f));
+        var st = MakeStation(parent, id, name, OnTerrainMin(pos, 4f), FaceCenter(pos),
+            new[] { Req(ItemType.Tahta, 4), Req(ItemType.Civi, 6) }, new[] { ItemType.Cekic }, 5, 8f, new Vector3(0, 1.5f, 0f), new Vector3(7.6f, 3f, 8.2f));
         PropFactory.RuinedHouse(st.brokenVisual.transform, o);
         PropFactory.BuildHouseBody(st.fixedVisual.transform, o);
         Occupy(pos, 5.5f);
@@ -436,8 +434,8 @@ public static class WorldBuilder
     static void BuildChapelArea(Transform village)
     {
         var center = new Vector3(0, 0, 82f);
-        var st = MakeStation(village, "sapel", "Şapel çanı", OnTerrainMin(center, 6f), 180f, 6,
-            new[] { Req(ItemType.Halat, 1), Req(ItemType.Civi, 4) }, new[] { ItemType.Cekic }, 8, 14f,
+        var st = MakeStation(village, "sapel", "Şapel çanı", OnTerrainMin(center, 6f), 180f,
+            new[] { Req(ItemType.Halat, 1), Req(ItemType.Civi, 4), Req(ItemType.Tahta, 2), Req(ItemType.Mum, 2) }, new[] { ItemType.Cekic }, 8, 14f,
             new Vector3(0, 2f, 8.5f), new Vector3(4f, 4f, 2f));
         PropFactory.Chapel(st.transform);
         PropFactory.BellBroken(st.brokenVisual.transform);
@@ -477,8 +475,8 @@ public static class WorldBuilder
     static void BuildFarm(Transform village)
     {
         var mill = new Vector3(66f, 0, -27f);
-        var st = MakeStation(village, "degirmen", "Değirmen", OnTerrainMin(mill, 3.4f), FaceCenter(mill) + 40f, 6,
-            new[] { Req(ItemType.TamirCantasi, 1), Req(ItemType.Civi, 4) }, new[] { ItemType.Cekic }, 6, 11f,
+        var st = MakeStation(village, "degirmen", "Değirmen", OnTerrainMin(mill, 3.4f), FaceCenter(mill) + 40f,
+            new[] { Req(ItemType.TamirCantasi, 1), Req(ItemType.Civi, 4), Req(ItemType.Tahta, 3), Req(ItemType.GazYagi, 1) }, new[] { ItemType.Cekic }, 6, 11f,
             new Vector3(0, 2f, 0f), new Vector3(8.4f, 4f, 8.4f));
         PropFactory.WindmillBase(st.transform);
         PropFactory.WindmillSails(st.brokenVisual.transform, false);
@@ -538,56 +536,90 @@ public static class WorldBuilder
 
     static void BuildPickups()
     {
-        var parent = new GameObject("Toplanabilirler").transform;
+        var parent = new GameObject("Kaplar").transform;
         var pm = M.ForRuntime();
 
-        // Bölgelere göre erzak sayıları (merkez, yarıçap, adet)
-        var zones = new (Vector3 c, float r, int n)[]
+        // Eşyalar artık yerde durmaz: sandık, dolap, çekmece, fıçı ve odunlukların içinden çıkar.
+        // Uzak bölgeler (rich) daha iyi eşya verir.
+        var S = ContainerKind.Sandik; var D = ContainerKind.Dolap; var C = ContainerKind.Cekmece; var F = ContainerKind.Fici;
+        var zones = new (string name, Vector3 c, float r, int n, bool rich, ContainerKind[] kinds)[]
         {
-            (Vector3.zero, 36f, 18),                 // köy
-            (new Vector3(55f, 0, -15f), 30f, 10),    // çiftlik
-            (new Vector3(0, 0, 82f), 26f, 7),        // mezarlık
-            (new Vector3(-66f, 0, -40f), 18f, 6),    // kulübe
-            (new Vector3(0, 0, -75f), 25f, 5),       // güney yolu
-            (new Vector3(-45f, 0, 45f), 30f, 5),     // kuzeybatı orman
-            (new Vector3(55f, 0, 55f), 30f, 5),      // kuzeydoğu orman
+            ("köy", Vector3.zero, 36f, 16, false, new[] { S, S, D, D, C, C, C, F }),
+            ("çiftlik", new Vector3(55f, 0, -15f), 30f, 9, false, new[] { S, S, F, F, F, D }),
+            ("mezarlık", new Vector3(0, 0, 82f), 26f, 5, false, new[] { S, C, C, D }),
+            ("kulübe", new Vector3(-66f, 0, -40f), 18f, 5, true, new[] { S, S, D, C, F }),
+            ("güney", new Vector3(0, 0, -75f), 25f, 4, false, new[] { S, F, S }),
+            ("kb orman", new Vector3(-45f, 0, 45f), 30f, 4, true, new[] { S, S, F }),
+            ("kd orman", new Vector3(55f, 0, 55f), 30f, 4, true, new[] { S, S, F }),
         };
+        var byZone = new Dictionary<string, List<Container>>();
         foreach (var z in zones)
+        {
+            var list = byZone[z.name] = new List<Container>();
             for (int i = 0; i < z.n; i++)
             {
-                var p = FreeSpotNear(z.c, z.r, 0.8f);
+                var p = FreeSpotNear(z.c, z.r, 1f);
                 if (p == null) continue;
-                Supply.Create(OnTerrain(p.Value), Random.value < 0.3f ? 2 : 1, Random.Range(0, Supply.VariantCount), NextId("erzak_"), parent, pm);
-                Occupy(p.Value, 1f);
+                var kind = z.kinds[Random.Range(0, z.kinds.Length)];
+                list.Add(Container.Create(kind, OnTerrain(p.Value), Random.Range(0f, 360f), NextId("kap_"), parent, pm, z.rich));
+                Occupy(p.Value, 1.3f);
             }
+        }
 
-        // Akçe keseleri
-        // Az ve dağınık: köy merkezinde sadece birkaç tane, gerisi uzak ve tehlikeli yerlerde.
-        for (int i = 0; i < 14; i++)
+        Container Place(ContainerKind kind, Vector3 near, float r, bool rich = false)
         {
-            var p = FreeSpotNear(Vector3.zero, i < 3 ? 40f : 105f, 0.5f);
-            for (int k = 0; i >= 3 && k < 15 && p != null && p.Value.magnitude < 45f; k++)
+            var p = FreeSpotNear(near, r, 1f) ?? near;
+            var c = Container.Create(kind, OnTerrain(p), Random.Range(0f, 360f), NextId("kap_"), parent, pm, rich);
+            Occupy(p, 1.3f);
+            return c;
+        }
+        void Give(Container c, ItemType t, int n) => c.guaranteed.Add(new ItemStack { type = t, count = n });
+
+        // Odunluklar: tahtanın asıl kaynağı
+        Place(ContainerKind.Odunluk, new Vector3(12f, 0, -22f), 8f);
+        Place(ContainerKind.Odunluk, new Vector3(-20f, 0, -18f), 8f);
+        Place(ContainerKind.Odunluk, new Vector3(18f, 0, 28f), 8f);
+        Place(ContainerKind.Odunluk, new Vector3(38f, 0, -36f), 6f);
+        Place(ContainerKind.Odunluk, new Vector3(58f, 0, -10f), 6f);
+        Place(ContainerKind.Odunluk, new Vector3(-62f, 0, -34f), 5f, true);
+
+        // Kilitli sandıklar (anahtar ya da maymuncuk ister)
+        Place(ContainerKind.KilitliSandik, new Vector3(-70f, 0, -44f), 5f, true);   // avcı kulübesi
+        Place(ContainerKind.KilitliSandik, new Vector3(-50f, 0, 50f), 12f, true);   // kuzeybatı orman
+        Place(ContainerKind.KilitliSandik, new Vector3(58f, 0, 60f), 12f, true);    // kuzeydoğu orman
+        Place(ContainerKind.KilitliSandik, new Vector3(16f, 0, 96f), 5f, true);     // mezarlığın arka köşesi
+
+        // Kesin çıkan özel eşyalar (keşfedene ödül; eskiden yerde duranlar)
+        Give(Place(S, new Vector3(-70f, 0, -33f), 4f, true), ItemType.Cekic, 1);       // avcı kulübesinin verandası
+        Give(Place(S, new Vector3(-66f, 0, -44f), 6f, true), ItemType.Pil, 1);
+        Give(Place(S, new Vector3(44f, 0, -36f), 5f), ItemType.Civi, 5);               // ahırın önü
+        Give(Place(S, new Vector3(50f, 0, -48f), 5f), ItemType.Halat, 1);
+        Give(Place(F, new Vector3(0f, 0, -60f), 8f), ItemType.PilKucuk, 1);
+        Give(Place(C, new Vector3(-14f, 0, 74f), 4f), ItemType.Tutsu, 1);              // mezarlık
+        Give(Place(D, new Vector3(20f, 0, 25f), 5f), ItemType.IlkYardim, 1);
+        Give(Place(S, new Vector3(70f, 0, -20f), 5f), ItemType.TamirCantasi, 1);       // değirmen
+        Give(Place(F, new Vector3(62f, 0, -32f), 5f), ItemType.GazYagi, 1);            // değirmen
+        var chapelDrawer = Place(C, new Vector3(-8f, 0, 70f), 3f);                     // şapelin önü
+        Give(chapelDrawer, ItemType.Mum, 2);
+        Give(chapelDrawer, ItemType.Kibrit, 1);
+
+        // İki anahtar rastgele kaplarda saklı: biri köyde, biri mezarlıkta
+        foreach (var zone in new[] { "köy", "mezarlık" })
+        {
+            var list = byZone[zone];
+            if (list.Count > 0) Give(list[Random.Range(0, list.Count)], ItemType.Anahtar, 1);
+        }
+
+        // Akçe keseleri: sadece birkaç tane, uzak ve tehlikeli yerlerde (ödül)
+        for (int i = 0; i < 6; i++)
+        {
+            Vector3? p = null;
+            for (int k = 0; k < 20 && (p == null || p.Value.magnitude < 50f); k++)
                 p = FreeSpotNear(Vector3.zero, 105f, 0.5f);
             if (p == null) continue;
-            CoinPouch.Create(OnTerrain(p.Value), Random.Range(1, 4), NextId("akce_"), parent, pm);
+            CoinPouch.Create(OnTerrain(p.Value), Random.Range(2, 5), NextId("akce_"), parent, pm);
             Occupy(p.Value, 0.8f);
         }
-
-        // Özel eşyalar: keşfedene ödül
-        void Item(ItemType t, int n, Vector3 near, float r)
-        {
-            var p = FreeSpotNear(near, r, 0.5f) ?? near;
-            ItemPickup.Create(OnTerrain(p), t, n, NextId("esya_"), parent, pm);
-            Occupy(p, 0.8f);
-        }
-        Item(ItemType.Cekic, 1, new Vector3(-70f, 0, -33f), 4f);     // avcı kulübesinin verandası
-        Item(ItemType.Pil, 1, new Vector3(-66f, 0, -44f), 6f);
-        Item(ItemType.Civi, 5, new Vector3(44f, 0, -36f), 5f);       // ahırın önü
-        Item(ItemType.Halat, 1, new Vector3(50f, 0, -48f), 5f);
-        Item(ItemType.Pil, 1, new Vector3(0f, 0, -60f), 8f);
-        Item(ItemType.Tutsu, 1, new Vector3(-14f, 0, 74f), 4f);      // mezarlık
-        Item(ItemType.IlkYardim, 1, new Vector3(20f, 0, 25f), 5f);
-        Item(ItemType.TamirCantasi, 1, new Vector3(70f, 0, -20f), 5f); // değirmen
     }
 
     static Vector3? FreeSpotNear(Vector3 c, float r, float size)

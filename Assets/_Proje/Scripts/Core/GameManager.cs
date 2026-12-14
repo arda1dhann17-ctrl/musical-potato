@@ -10,7 +10,7 @@ public class PropMaterials
 }
 
 /// <summary>
-/// Oyuncunun kaynakları (erzak, akçe, can, pil, eşyalar) ve köyün ilerlemesi.
+/// Oyuncunun kaynakları (akçe, can, pil, eşyalar) ve köyün ilerlemesi.
 /// Kayıt alma ve yükleme de buradan yapılır.
 /// </summary>
 public class GameManager : MonoBehaviour
@@ -51,7 +51,6 @@ public class GameManager : MonoBehaviour
     public Transform[] monsterSpawnPoints;
     public Transform respawnPoint;
 
-    public int Supplies { get; private set; }
     public int Coins { get; private set; }
     public int Health { get; private set; }
     public float Battery { get; private set; } = 100f;
@@ -79,17 +78,6 @@ public class GameManager : MonoBehaviour
     void Notify() => Changed?.Invoke();
 
     // ---------- Kaynaklar ----------
-
-    public void AddSupplies(int amount) { Supplies += amount; Notify(); }
-
-    /// <summary>En fazla amount kadar erzak alır, gerçekte alınanı döndürür.</summary>
-    public int TakeSupplies(int amount)
-    {
-        int taken = Mathf.Clamp(amount, 0, Supplies);
-        Supplies -= taken;
-        if (taken > 0) Notify();
-        return taken;
-    }
 
     public void AddCoins(int amount) { Coins += amount; Notify(); }
 
@@ -159,7 +147,7 @@ public class GameManager : MonoBehaviour
     public List<ItemType> OwnedItems()
     {
         var list = new List<ItemType>();
-        foreach (var t in ItemDB.ShopOrder) if (HasItem(t)) list.Add(t);
+        foreach (var t in ItemDB.InventoryOrder) if (HasItem(t)) list.Add(t);
         return list;
     }
 
@@ -237,24 +225,25 @@ public class GameManager : MonoBehaviour
         return best;
     }
 
-    /// <summary>Hayalet/canavar yakaladığında erzak etrafa saçılır.</summary>
-    public void ScatterSupplies(Vector3 around, int count)
+    /// <summary>Canavar yakaladığında akçenin bir kısmı kesesiyle birlikte orada düşer; geri dönüp alabilirsin.</summary>
+    void DropCoins(Vector3 around, int amount)
     {
-        for (int i = 0; i < count; i++)
-        {
-            Vector2 dir = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(3f, 7f);
-            var p = Shapes.OnGround(new Vector3(around.x + dir.x, 0f, around.z + dir.y));
-            Supply.Create(p, 1, UnityEngine.Random.Range(0, Supply.VariantCount));
-        }
+        Vector2 dir = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(1.5f, 3f);
+        var p = Shapes.OnGround(new Vector3(around.x + dir.x, 0f, around.z + dir.y));
+        CoinPouch.Create(p, amount, null);
     }
 
     /// <summary>Canavar yakaladıktan sonra çağrılır.</summary>
     public void LoseHeart()
     {
         Health--;
-        int lost = TakeSupplies(Mathf.CeilToInt(Supplies * 0.3f));
         var player = GameFlow.Instance.player;
-        if (lost > 0) ScatterSupplies(player.transform.position, lost);
+        int lost = Mathf.CeilToInt(Coins * 0.3f);
+        if (lost > 0)
+        {
+            Coins -= lost;
+            DropCoins(player.transform.position, lost);
+        }
         Notify();
 
         if (Health <= 0)
@@ -265,7 +254,7 @@ public class GameManager : MonoBehaviour
 
         if (respawnPoint) player.Teleport(respawnPoint.position, respawnPoint.eulerAngles.y);
         GameHUD.Show(lost > 0
-            ? Loc.T($"Köy meydanında uyandın. {lost} erzak karanlıkta kaldı. Kalan can: {Health}", $"You woke up in the village square. {lost} supplies were lost in the dark. Hearts left: {Health}")
+            ? Loc.T($"Köy meydanında uyandın. {lost} akçelik kesen yakalandığın yerde düştü. Kalan can: {Health}", $"You woke up in the village square. A pouch with {lost} coins fell where you were caught. Hearts left: {Health}")
             : Loc.T($"Köy meydanında uyandın. Kalan can: {Health}", $"You woke up in the village square. Hearts left: {Health}"), 5f);
         foreach (var m in Monster.All) m.RetreatFar();
     }
@@ -279,7 +268,6 @@ public class GameManager : MonoBehaviour
         {
             name = saveName,
             playTime = playTime,
-            supplies = Supplies,
             coins = Coins,
             health = Health,
             battery = Battery,
@@ -292,8 +280,8 @@ public class GameManager : MonoBehaviour
         foreach (var kv in items) d.items.Add(new ItemStack { type = kv.Key, count = kv.Value });
         d.collected.AddRange(collected);
         foreach (var p in Pickup.All)
-            if (p is Supply s && string.IsNullOrEmpty(s.id))
-                d.dropped.Add(new DroppedSupply { position = s.transform.position, amount = s.amount, variant = s.variant });
+            if (p is CoinPouch c && string.IsNullOrEmpty(c.id))
+                d.dropped.Add(new DroppedSupply { position = c.transform.position, amount = c.amount, variant = -1 }); // düşen akçe kesesi
         foreach (var st in UpgradeStation.All) d.stations.Add(st.ToSave());
         foreach (var t in PlacedTrap.All)
             if (!t.sprung) d.traps.Add(new PlacedTrapSave { type = t.type, position = t.transform.position, rotationY = t.transform.eulerAngles.y });
@@ -302,7 +290,6 @@ public class GameManager : MonoBehaviour
 
     public void ApplySave(SaveData d)
     {
-        Supplies = d.supplies;
         Coins = TestMoney ? Mathf.Max(d.coins, TestMoneyAmount) : d.coins;
         Health = Mathf.Max(1, d.health);
         Battery = d.battery;
@@ -314,7 +301,10 @@ public class GameManager : MonoBehaviour
         foreach (var id in d.collected) collected.Add(id);
         foreach (var p in Pickup.All.ToArray())
             if (!string.IsNullOrEmpty(p.id) && collected.Contains(p.id)) Destroy(p.gameObject);
-        foreach (var dr in d.dropped) Supply.Create(dr.position, dr.amount, dr.variant);
+        foreach (var dr in d.dropped)
+            if (dr.variant < 0) CoinPouch.Create(dr.position, dr.amount, null); // eski kayıtlardaki erzaklar yok sayılır
+        foreach (var c in Container.All)
+            if (!string.IsNullOrEmpty(c.id) && collected.Contains(c.id)) c.SetOpened();
 
         CompletedUpgrades = 0;
         foreach (var s in d.stations)

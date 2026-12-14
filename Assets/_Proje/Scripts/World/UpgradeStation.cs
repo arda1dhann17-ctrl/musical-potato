@@ -11,7 +11,7 @@ public class ItemRequirement
 }
 
 /// <summary>
-/// Erzak ve eşya bırakılarak onarılan köy noktası (kuyu, fener direği, ev, değirmen...).
+/// Malzeme (tahta, çivi, gaz yağı...) bırakılarak onarılan köy noktası (kuyu, fener direği, ev, değirmen...).
 /// Onarılınca ışıkları yanar ve çevresi canavarların giremediği güvenli bölge olur.
 /// </summary>
 public class UpgradeStation : MonoBehaviour, IInteractable
@@ -31,8 +31,7 @@ public class UpgradeStation : MonoBehaviour, IInteractable
 
     /// <summary>Seçili dile göre adı.</summary>
     public string DisplayName => Loc.En && id != null && EnglishNames.TryGetValue(id, out var en) ? en : displayName;
-    public int requiredSupplies = 5;
-    [Tooltip("Harcanan eşyalar (çivi, halat, tamir çantası...).")]
+    [Tooltip("Harcanan malzemeler (tahta, çivi, halat, gaz yağı, tamir çantası...).")]
     public List<ItemRequirement> requiredItems = new List<ItemRequirement>();
     [Tooltip("Gerekli ama harcanmayan aletler (çekiç).")]
     public List<ItemType> requiredTools = new List<ItemType>();
@@ -43,7 +42,6 @@ public class UpgradeStation : MonoBehaviour, IInteractable
     [Tooltip("Onarılınca açılan güvenli bölge (isteğe bağlı).")]
     public SafeZone safeZone;
 
-    public int Deposited { get; private set; }
     public bool Done { get; private set; }
     readonly Dictionary<ItemType, int> given = new Dictionary<ItemType, int>();
 
@@ -62,7 +60,7 @@ public class UpgradeStation : MonoBehaviour, IInteractable
         get
         {
             if (Done) return $"{DisplayName}  {Loc.T("(onarıldı)", "(repaired)")}";
-            var sb = new StringBuilder(Loc.T($"[E] {DisplayName} onar   Erzak {Deposited}/{requiredSupplies}", $"[E] Repair {DisplayName}   Supplies {Deposited}/{requiredSupplies}"));
+            var sb = new StringBuilder(Loc.T($"[E] {DisplayName} onar ", $"[E] Repair {DisplayName} "));
             foreach (var r in requiredItems) sb.Append($"   {ItemDB.Get(r.item).name} {Given(r.item)}/{r.count}");
             foreach (var t in requiredTools) sb.Append($"   {ItemDB.Get(t).name} {(GameManager.Instance.HasItem(t) ? Loc.T("var", "ok") : Loc.T("gerekli", "needed"))}");
             return sb.ToString();
@@ -73,7 +71,6 @@ public class UpgradeStation : MonoBehaviour, IInteractable
     public string MissingText()
     {
         var parts = new List<string>();
-        if (Deposited < requiredSupplies) parts.Add($"{requiredSupplies - Deposited} {Loc.T("erzak", "supplies")}");
         foreach (var r in requiredItems)
             if (Given(r.item) < r.count) parts.Add($"{r.count - Given(r.item)} {ItemDB.Get(r.item).name}");
         foreach (var t in requiredTools)
@@ -86,9 +83,6 @@ public class UpgradeStation : MonoBehaviour, IInteractable
         if (Done) return;
         var gm = GameManager.Instance;
         bool progressed = false;
-
-        int got = gm.TakeSupplies(requiredSupplies - Deposited);
-        if (got > 0) { Deposited += got; progressed = true; }
 
         foreach (var r in requiredItems)
         {
@@ -131,7 +125,7 @@ public class UpgradeStation : MonoBehaviour, IInteractable
 
     public StationSave ToSave()
     {
-        var s = new StationSave { id = id, deposited = Deposited, done = Done };
+        var s = new StationSave { id = id, done = Done };
         foreach (var kv in given)
             for (int i = 0; i < kv.Value; i++) s.itemsGiven.Add(kv.Key);
         return s;
@@ -139,7 +133,6 @@ public class UpgradeStation : MonoBehaviour, IInteractable
 
     public void FromSave(StationSave s)
     {
-        Deposited = s.deposited;
         given.Clear();
         foreach (var t in s.itemsGiven) given[t] = Given(t) + 1;
         Done = s.done;

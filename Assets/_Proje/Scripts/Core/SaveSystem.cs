@@ -42,7 +42,7 @@ public class SaveData
     public string savedAt;
     public float playTime;
 
-    public int supplies;
+    public int supplies;   // eski sürüm (erzak kaldırıldı), sadece eski kayıtlar okunabilsin diye duruyor
     public int coins;
     public int health;
     public float battery;

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Oyun içi ekran bilgileri: can, erzak, akçe, pil, pusula, görev, eşya çubuğu, mesajlar.</summary>
+/// <summary>Oyun içi ekran bilgileri: can, akçe, pil, pusula, görev, eşya çubuğu, mesajlar.</summary>
 public class GameHUD : MonoBehaviour
 {
     static GameHUD instance;
@@ -126,8 +126,6 @@ public class GameHUD : MonoBehaviour
         UI.Shadowed(new Rect(x, y - 8 * s, 400 * s, 50 * s), hearts, heart, 2f);
         y += 50 * s;
 
-        UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"{Loc.T("Erzak", "Supplies")}  <b>{gm.Supplies}</b>", UI.Label, 2f);
-        y += 40 * s;
         UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"<color=#e0b84a>{Loc.T("Akçe", "Coins")}</color>  <b>{gm.Coins}</b>", UI.Label, 2f);
         y += 44 * s;
 
@@ -188,7 +186,7 @@ public class GameHUD : MonoBehaviour
 
     static string NeedText(UpgradeStation st)
     {
-        var parts = new List<string> { $"{st.requiredSupplies} {Loc.T("erzak", "supplies")}" };
+        var parts = new List<string>();
         foreach (var r in st.requiredItems) parts.Add($"{r.count} {ItemDB.Get(r.item).name.ToLower()}");
         foreach (var t in st.requiredTools) parts.Add(ItemDB.Get(t).name.ToLower());
         return string.Join(", ", parts);
@@ -198,7 +196,8 @@ public class GameHUD : MonoBehaviour
     {
         var owned = gm.OwnedItems();
         if (owned.Count == 0) return;
-        float slot = 74 * s, gap = 8 * s;
+        float gap = 8 * s;
+        float slot = Mathf.Min(74 * s, (w - 40 * s) / owned.Count - gap); // çok eşya varsa kutular küçülür
         float total = owned.Count * slot + (owned.Count - 1) * gap;
         float x = (w - total) / 2f, y = h - slot - 30 * s;
         var big = new GUIStyle(UI.LabelCenter) { fontSize = (int)(24 * s), fontStyle = FontStyle.Bold };

@@ -63,6 +63,14 @@ public class PlayerController : MonoBehaviour
     CharacterController controller;
     float pitch, verticalVelocity, shakeTime, shakeStrength, flickerUntil, stepTimer, bobPhase, eyeHeight;
     bool exhausted, flickeringDark, deadWarned;
+    float noiseBoost, noiseBoostUntil, fedUntil;
+
+    /// <summary>Bir süre etrafa ses yayar (sandık açmak, kilit zorlamak...). Yakındaki canavarlar gelip bakar.</summary>
+    public void MakeNoise(float radius, float seconds)
+    {
+        noiseBoost = Time.time < noiseBoostUntil ? Mathf.Max(noiseBoost, radius) : radius;
+        noiseBoostUntil = Mathf.Max(noiseBoostUntil, Time.time + seconds);
+    }
     Color normalColor;
 
     void Awake()
@@ -138,7 +146,7 @@ public class PlayerController : MonoBehaviour
         bool wantRun = InputBridge.Run() && moving && !Crouching && !exhausted && input.y > 0.1f;
         if (wantRun)
         {
-            Stamina01 -= Time.deltaTime / staminaSeconds;
+            Stamina01 -= Time.deltaTime / staminaSeconds * (Time.time < fedUntil ? 0.4f : 1f); // yemek yedikten sonra daha az yorulur
             if (Stamina01 <= 0f) { Stamina01 = 0f; exhausted = true; }
         }
         else
@@ -157,6 +165,7 @@ public class PlayerController : MonoBehaviour
 
         // Ses: koşmak uzaktan duyulur, çömelmek neredeyse sessizdir.
         NoiseRadius = !moving ? 0f : Crouching ? 3f : wantRun ? 30f : 11f;
+        if (Time.time < noiseBoostUntil) NoiseRadius = Mathf.Max(NoiseRadius, noiseBoost);
 
         if (moving && controller.isGrounded)
         {
@@ -378,6 +387,22 @@ public class PlayerController : MonoBehaviour
                     if (Vector3.Distance(m.transform.position, transform.position) < 18f) { m.Stun(1.5f, false); m.RetreatFar(); fled++; }
                 AudioManager.Play2D("fisilti", 0.6f, 0.6f);
                 GameHUD.Show(fled > 0 ? Loc.T("Tütsünün dumanı yayıldı... Bir şey çığlık atarak uzaklaştı.", "The incense smoke spread... Something fled, screaming.") : Loc.T("Tütsü yandı. Etrafta kaçıracak bir şey yoktu.", "The incense burned. There was nothing around to drive away."), 3f);
+                break;
+
+            case ItemType.Mum:
+                if (!gm.HasItem(ItemType.Kibrit)) { GameHUD.Show(Loc.T("Mumu yakmak için kibrit lazım.", "You need matches to light the candle."), 2.5f); return; }
+                gm.RemoveItem(ItemType.Kibrit, 1);
+                PlacedCandle.Create(Shapes.OnGround(transform.position + transform.forward * 0.9f));
+                AudioManager.Play2D("tik", 0.6f, 1.6f);
+                GameHUD.Show(Loc.T("Mumu yaktın. Işığı sönene kadar burası güvenli.", "You lit the candle. This spot is safe until it burns out."), 3f);
+                break;
+
+            case ItemType.Yiyecek:
+                Stamina01 = 1f;
+                exhausted = false;
+                fedUntil = Time.time + 30f;
+                AudioManager.Play2D("topla", 0.6f, 0.7f);
+                GameHUD.Show(Loc.T("Karnını doyurdun. Nefesin yerine geldi.", "You ate. Your breath is back."), 2.5f);
                 break;
 
             case ItemType.IlkYardim:

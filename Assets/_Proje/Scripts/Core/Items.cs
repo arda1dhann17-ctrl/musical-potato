@@ -15,7 +15,14 @@ public enum ItemType
     Halat,          // Kuyu ve çan için
     Tutsu,          // Yakındaki canavarları kaçırır
     IlkYardim,      // 1 can verir
-    PilKucuk,       // Feneri yarıya kadar doldurur (kayıtlar bozulmasın diye en sonda)
+    PilKucuk,       // Feneri yarıya kadar doldurur (kayıtlar bozulmasın diye yeni eşyalar hep en sonda)
+    Kibrit,         // Mum yakmak için
+    Mum,            // Yere koyulur: kısa süre küçük güvenli ışık
+    Tahta,          // Ahşap onarımlar
+    GazYagi,        // Fener direkleri ve değirmen
+    Yiyecek,        // Ye: nefes dolar; dükkâna satılabilir
+    Anahtar,        // Kilitli sandık açar
+    Maymuncuk,      // Kilitli sandığı gürültüyle açar
 }
 
 public class ItemInfo
@@ -39,11 +46,21 @@ public static class ItemDB
 {
     static readonly Dictionary<ItemType, ItemInfo> items = new Dictionary<ItemType, ItemInfo>();
 
+    /// <summary>Dükkânda satılanlar (yiyecek ve anahtar satılmaz, sadece bulunur).</summary>
     public static readonly ItemType[] ShopOrder =
     {
-        ItemType.Tuzak, ItemType.TuzakIp, ItemType.ElFeneri, ItemType.PilKucuk, ItemType.Pil,
-        ItemType.TamirCantasi, ItemType.Civi, ItemType.Cekic, ItemType.Halat,
-        ItemType.Tutsu, ItemType.IlkYardim,
+        ItemType.PilKucuk, ItemType.Pil, ItemType.Kibrit, ItemType.Mum, ItemType.Tutsu, ItemType.IlkYardim,
+        ItemType.Tuzak, ItemType.TuzakIp, ItemType.Maymuncuk,
+        ItemType.Tahta, ItemType.Civi, ItemType.Halat, ItemType.GazYagi, ItemType.TamirCantasi,
+        ItemType.Cekic, ItemType.ElFeneri,
+    };
+
+    /// <summary>Eşya çubuğundaki sıra: önce kullanılanlar, sonra malzemeler.</summary>
+    public static readonly ItemType[] InventoryOrder =
+    {
+        ItemType.PilKucuk, ItemType.Pil, ItemType.Mum, ItemType.Tutsu, ItemType.IlkYardim, ItemType.Yiyecek,
+        ItemType.Tuzak, ItemType.TuzakIp, ItemType.Kibrit, ItemType.Anahtar, ItemType.Maymuncuk,
+        ItemType.Tahta, ItemType.Civi, ItemType.Halat, ItemType.GazYagi, ItemType.TamirCantasi, ItemType.Cekic,
     };
 
     static ItemDB()
@@ -71,10 +88,32 @@ public static class ItemDB
         Add(ItemType.IlkYardim, "İLK YARDIM", "Kullan (Q): 1 can kazanırsın.",
             22, usable: true, color: new Color(0.95f, 0.95f, 0.95f), icon: "İY");
 
+        Add(ItemType.Kibrit, "KİBRİT", "Mum yakmak için gerekir. 3'lü kutu.",
+            3, packSize: 3, color: new Color(0.9f, 0.45f, 0.2f), icon: "KB");
+        Add(ItemType.Mum, "MUM", "Yere koy ve yak (Q, 1 kibrit harcar): bir buçuk dakika küçük bir güvenli ışık verir.",
+            5, usable: true, color: new Color(1f, 0.92f, 0.7f), icon: "MM");
+        Add(ItemType.Tahta, "TAHTA", "Ev, kuyu, çan ve değirmen onarımlarında harcanır. 2'li.",
+            8, packSize: 2, color: new Color(0.7f, 0.5f, 0.3f), icon: "TH");
+        Add(ItemType.GazYagi, "GAZ YAĞI", "Fener direklerini ve değirmeni çalıştırmak için harcanır.",
+            10, color: new Color(0.5f, 0.6f, 0.75f), icon: "GY");
+        Add(ItemType.Yiyecek, "YİYECEK", "Ye (Q): nefesin dolar ve yarım dakika daha az yorulursun. Dükkâna da satılabilir.",
+            0, usable: true, color: new Color(0.85f, 0.7f, 0.35f), icon: "YY");
+        Add(ItemType.Anahtar, "ANAHTAR", "Kilitli bir sandığı sessizce açar. Tek kullanımlık.",
+            0, color: new Color(0.85f, 0.75f, 0.35f), icon: "AN");
+        Add(ItemType.Maymuncuk, "MAYMUNCUK", "Kilitli bir sandığı zorla açar ama çok ses çıkarır. Tek kullanımlık.",
+            12, color: new Color(0.6f, 0.6f, 0.65f), icon: "MY");
+
         // English
         En(ItemType.Tuzak, "TRAP", "TP", "Iron bear trap. Place it on the ground (Q); it wounds the monster that steps on it and drives it away. Single use.");
         En(ItemType.TuzakIp, "TRIP WIRE", "TW", "Alarm rope with bells. Stretch it across a path (Q); if the monster crosses it, the bell rings and you learn where it is.");
         En(ItemType.ElFeneri, "FLASHLIGHT", "FL", "A stronger flashlight that lights farther and wider. Its battery also lasts longer.");
+        En(ItemType.Kibrit, "MATCHES", "MT", "Needed to light candles. Box of 3.");
+        En(ItemType.Mum, "CANDLE", "CN", "Place and light it (Q, uses 1 match): gives a small safe light for a minute and a half.");
+        En(ItemType.Tahta, "PLANKS", "PK", "Used up repairing houses, the well, the bell and the windmill. Pack of 2.");
+        En(ItemType.GazYagi, "LAMP OIL", "OL", "Used up to run the lamp posts and the windmill.");
+        En(ItemType.Yiyecek, "FOOD", "FD", "Eat it (Q): your breath recovers and you tire less for half a minute. Can also be sold at the shop.");
+        En(ItemType.Anahtar, "KEY", "KY", "Quietly opens a locked chest. Single use.");
+        En(ItemType.Maymuncuk, "LOCKPICK", "LP", "Forces a locked chest open, but makes a lot of noise. Single use.");
         En(ItemType.PilKucuk, "SMALL BATTERY", "bt", "Recharges your flashlight by half (Q).");
         En(ItemType.Pil, "LARGE BATTERY", "BT", "Fully recharges your flashlight (Q).");
         En(ItemType.TamirCantasi, "REPAIR KIT", "RK", "Used up in mechanical repairs such as lamp posts and the windmill.");
