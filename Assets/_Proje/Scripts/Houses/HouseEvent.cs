@@ -24,7 +24,42 @@ public abstract class HouseEvent : MonoBehaviour, ISpotOwner
     [Tooltip("Ev temizlenince ortaya çıkan şeyler (ör. kurtarılan kişi meydanda belirir).")]
     public GameObject[] showWhenSolved = new GameObject[0];
 
+    [Header("Görev zinciri")]
+    [Tooltip("Görev sırası (1 = ilk ev).")]
+    public int questOrder;
+    [Tooltip("Bu ev açılmadan önce onarılması gereken yerin id'si (ör. kuyu).")]
+    public string requiredStation;
+    [Tooltip("Bu ev açılmadan önce temizlenmesi gereken ev.")]
+    public HouseEvent previous;
+
     public bool Solved { get; private set; }
+
+    public UpgradeStation RequiredStation => string.IsNullOrEmpty(requiredStation) ? null : UpgradeStation.All.Find(x => x.id == requiredStation);
+
+    /// <summary>Görev zincirinde sırası geldi mi (kapısındaki tahtalar sökülür).</summary>
+    public bool Unlocked
+    {
+        get
+        {
+            var st = RequiredStation;
+            return (st == null || st.Done) && (previous == null || previous.Solved);
+        }
+    }
+
+    /// <summary>Kapı neden açılmıyor (oyuncuya gösterilir).</summary>
+    public string LockReason
+    {
+        get
+        {
+            if (previous != null && !previous.Solved)
+                return Loc.T($"Kapıya tahtalar çakılmış. Önce {previous.Title.ToLower()} temizlenmeli.", $"The door is boarded up. First, {previous.Title.ToLower()} must be cleansed.");
+            var st = RequiredStation;
+            if (st != null && !st.Done)
+                return Loc.T($"Kapıya tahtalar çakılmış. Önce {st.DisplayName} onarılmalı.", $"The door is boarded up. First, repair: {st.DisplayName}.");
+            return "";
+        }
+    }
+
     public string Title => Loc.T(titleTr, titleEn);
     protected PlayerController Player => GameFlow.Instance != null ? GameFlow.Instance.player : null;
     protected bool PlayerInside => Player != null && Contains(Player.transform.position);

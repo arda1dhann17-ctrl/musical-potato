@@ -161,6 +161,9 @@ public class Container : MonoBehaviour, IInteractable
         public Row(ItemType i, float c, int mn = 1, int mx = 1) { item = i; chance = c; min = mn; max = mx; }
     }
 
+    /// <summary>Bütün rastgele şansların çarpanı (oyun testinde eşya çok bulunuyordu).</summary>
+    const float LootScale = 0.5f;
+
     // Her kap türünün içinden ne çıkabileceği (şans 0..1).
     static Row[] Table(ContainerKind k)
     {
@@ -193,7 +196,7 @@ public class Container : MonoBehaviour, IInteractable
             case ContainerKind.Odunluk:
                 return new[]
                 {
-                    new Row(ItemType.Tahta, 1f, 2, 3), new Row(ItemType.Civi, 0.2f, 1, 2),
+                    new Row(ItemType.Tahta, 1.6f, 1, 2), new Row(ItemType.Civi, 0.3f, 1, 2),
                 };
             default:
                 return new[] // kilitli sandık
@@ -222,17 +225,23 @@ public class Container : MonoBehaviour, IInteractable
     {
         var gm = GameManager.Instance;
         var found = new Dictionary<ItemType, int>();
-        float boost = rich ? 1.5f : 1f;
+        // Eşyalar az çıkar: şanslar yarıya iner ve bir kaptan en fazla bir çeşit rastgele eşya çıkar
+        float boost = (rich ? 1.25f : 1f) * LootScale;
 
+        var rolled = new List<Row>();
         foreach (var r in noRandomLoot ? new Row[0] : Table(kind))
-            if (Random.value < Mathf.Min(0.95f, r.chance * boost))
-                found[r.item] = (found.TryGetValue(r.item, out var n) ? n : 0) + Random.Range(r.min, r.max + 1);
+            if (Random.value < Mathf.Min(0.9f, r.chance * boost)) rolled.Add(r);
+        if (rolled.Count > 0)
+        {
+            var r = rolled[Random.Range(0, rolled.Count)];
+            found[r.item] = Random.Range(r.min, Mathf.Max(r.min, r.max - 1) + 1);
+        }
         foreach (var g in guaranteed)
             found[g.type] = (found.TryGetValue(g.type, out var n) ? n : 0) + g.count;
 
         var c = Coins(kind);
-        int coins = !noRandomLoot && Random.value < Mathf.Min(1f, c.chance * boost) ? Random.Range(c.min, c.max + 1) : 0;
-        if (rich && coins > 0) coins += Random.Range(1, 3);
+        int coins = !noRandomLoot && Random.value < Mathf.Min(1f, c.chance * 0.6f) ? Random.Range(c.min, c.max + 1) : 0;
+        if (rich && coins > 0) coins += 1;
 
         var sb = new StringBuilder();
         if (coins > 0)

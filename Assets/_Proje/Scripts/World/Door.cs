@@ -19,6 +19,23 @@ public class Door : MonoBehaviour, IInteractable
     [Tooltip("0'dan büyükse: kilit anahtarla değil, bu kadar mektup sayfası bulununca açılır (dedenin konağı).")]
     public int requiredLetters;
     public bool isOpen;
+    [Tooltip("Görev zinciri: bu ev açılmadan kapı tahtalı kalır.")]
+    public HouseEvent gate;
+    [Tooltip("Görev zinciri: bu onarım bitmeden kapı açılmaz (ör. konak için değirmen).")]
+    public string requiredStation;
+    [Tooltip("Kapıya çakılı tahtalar (kilit açılınca gizlenir).")]
+    public GameObject boards;
+
+    bool GateLocked => (gate != null && !gate.Unlocked) || StationMissing != null;
+    UpgradeStation StationMissing
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(requiredStation)) return null;
+            var st = UpgradeStation.All.Find(x => x.id == requiredStation);
+            return st != null && !st.Done ? st : null;
+        }
+    }
 
     float angle, monsterPush;
 
@@ -38,6 +55,7 @@ public class Door : MonoBehaviour, IInteractable
     {
         get
         {
+            if (GateLocked) return Loc.T("[E] Tahtalarla çakılmış kapı", "[E] Boarded-up door");
             if (locked && requiredLetters > 0)
                 return Loc.T($"[E] Mühürlü kapı  (dedenin mektup sayfaları {GameManager.Instance.LetterCount}/{requiredLetters})",
                              $"[E] Sealed door  (grandfather's letter pages {GameManager.Instance.LetterCount}/{requiredLetters})");
@@ -49,6 +67,14 @@ public class Door : MonoBehaviour, IInteractable
     public void Interact(PlayerController player)
     {
         var gm = GameManager.Instance;
+        if (GateLocked)
+        {
+            AudioManager.Play2D("tik", 0.5f, 0.5f);
+            var st = StationMissing;
+            GameHUD.Show(gate != null && !gate.Unlocked ? gate.LockReason
+                : Loc.T($"Kapıya tahtalar çakılmış. Önce {st.DisplayName} onarılmalı.", $"The door is boarded up. First, repair: {st.DisplayName}."), 4f);
+            return;
+        }
         if (locked && requiredLetters > 0)
         {
             if (gm.LetterCount < requiredLetters)
@@ -106,7 +132,7 @@ public class Door : MonoBehaviour, IInteractable
     /// <summary>Canavar kapıya yüklendi. Bir süre sonra kapıyı kırıp açar.</summary>
     public void MonsterPush(float dt)
     {
-        if (isOpen || requiredLetters > 0) return;
+        if (isOpen || requiredLetters > 0 || GateLocked) return;
         if (monsterPush <= 0f) AudioManager.PlayAt("cekic", transform.position + Vector3.up, 0.9f, 30f, 0.5f);
         monsterPush += dt;
         if (monsterPush < 1.5f) return;
@@ -122,6 +148,7 @@ public class Door : MonoBehaviour, IInteractable
 
     void Update()
     {
+        if (boards != null && boards.activeSelf == !GateLocked) boards.SetActive(GateLocked);
         if (monsterPush > 0f) monsterPush = Mathf.Max(0f, monsterPush - Time.deltaTime * 0.3f);
         float target = isOpen ? openAngle : 0f;
         if (Mathf.Approximately(angle, target)) return;

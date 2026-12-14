@@ -37,6 +37,7 @@ public static class WorldBuilder
             occupied.Clear();
             paths.Clear();
             idCounter = 0;
+            PropFactory.ResetCounters();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Random.InitState(Seed);
@@ -368,9 +369,13 @@ public static class WorldBuilder
             if (!IsFree(p, 5f, 1.5f)) { p = Quaternion.Euler(0, ang + 8f, 0) * new Vector3(0, 0, rad + 4f); if (!IsFree(p, 5f, 1.5f)) continue; }
             var o = new PropFactory.HouseOptions
             {
-                width = Random.Range(5f, 6.8f), depth = Random.Range(5.2f, 7f), wallHeight = Random.Range(2.7f, 3.3f),
-                roofHeight = Random.Range(1.8f, 2.5f), redRoof = Random.value < 0.35f,
+                width = Random.Range(5.2f, 7.2f), depth = Random.Range(5.4f, 7.4f), wallHeight = Random.Range(2.7f, 3.6f),
+                roofHeight = Random.Range(1.6f, 2.9f), redRoof = Random.value < 0.35f, wall = RandomWall(),
+                porch = Random.value < 0.35f,
             };
+            o.annex = o.width < 6.2f && Random.value < 0.4f;
+            o.backDoor = Random.value < 0.5f;
+            o.backDoorX = o.width * 0.11f;
             o.lit = lit < 3 && rad < 26f && Random.value < 0.5f;
             if (o.lit) lit++;
             o.abandoned = !o.lit && Random.value < 0.75f;
@@ -604,11 +609,14 @@ public static class WorldBuilder
     {
         o.enterable = true;
         o.abandoned = true;
-        var p = FindHouseSpot(angles, rMin, rMax, 6.2f);
-        var t = PropFactory.House(village, name, OnTerrainMin(p, 4.5f), FaceCenter(p), o);
-        var slots = PropFactory.FurnishSmallHouse(t, o, o.wall);
+        o.backDoor = true;            // her olaylı evin arkasında kaçış kapısı var
+        o.backDoorX = o.width * 0.11f;
+        float size = Mathf.Max(o.width, o.depth) * 0.6f + (o.annex ? 1.5f : 0f) + 1.5f;
+        var p = FindHouseSpot(angles, rMin, rMax, size);
+        var t = PropFactory.House(village, name, OnTerrainMin(p, size * 0.8f), FaceCenter(p), o);
+        var slots = IsLarge(o) ? PropFactory.FurnishLargeHouse(t, o, o.wall) : PropFactory.FurnishSmallHouse(t, o, o.wall);
         foreach (var door in t.GetComponentsInChildren<Door>()) door.id = NextId("kapi_");
-        Occupy(p, 6f);
+        Occupy(p, size + 0.5f);
 
         var ev = t.gameObject.AddComponent<T>();
         ev.id = id;
@@ -628,13 +636,52 @@ public static class WorldBuilder
             PointLight(t, new Vector3(0, 0.45f + o.wallHeight - 0.5f, o.depth * 0.2f), new Color(1f, 0.65f, 0.35f), 6f, 1.1f),
             PointLight(t, new Vector3(0, 0.45f + o.wallHeight - 0.5f, -o.depth * 0.3f), new Color(1f, 0.65f, 0.35f), 5f, 0.8f),
         };
+        // Görev zinciri: kapılar tahtalı başlar
+        foreach (var door in t.GetComponentsInChildren<Door>()) GateDoor(door, ev);
         eventHouses.Add((t, o, slots, ev));
         return ev;
     }
 
+    /// <summary>Olay eşyasının durduğu masadaki rastgele notu kaldır (günlükle karışmasın).</summary>
+    static void ClearNotesNear(Transform house, Vector3 local)
+    {
+        var world = house.TransformPoint(local);
+        foreach (var n in house.GetComponentsInChildren<ReadableNote>())
+            if (Vector3.Distance(n.transform.position, world) < 1.2f) Object.DestroyImmediate(n.gameObject);
+    }
+
+    static bool IsLarge(PropFactory.HouseOptions o) => o.width >= 7.4f;
+
+    /// <summary>Kapıya çakılı tahtalar: görev sırası gelene kadar kapı açılmaz.</summary>
+    static void GateDoor(Door door, HouseEvent gate)
+    {
+        door.gate = gate;
+        var b = Group(door.transform, "Çakılı Tahtalar", new Vector3(0, 0, 0.2f));
+        Box(b, new Vector3(0, 1.5f, 0), new Vector3(1.55f, 0.2f, 0.05f), M.wood, new Vector3(0, 0, 22f));
+        Box(b, new Vector3(0, 1.5f, 0.02f), new Vector3(1.55f, 0.2f, 0.05f), M.darkWood, new Vector3(0, 0, -20f));
+        Box(b, new Vector3(0, 0.75f, 0), new Vector3(1.5f, 0.18f, 0.05f), M.wood, new Vector3(0, 0, 6f));
+        for (int i = 0; i < 6; i++) Ball(b, new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0.7f, 1.6f), 0.04f), Vector3.one * 0.035f, M.metal);
+        door.boards = b.gameObject;
+    }
+
+    /// <summary>Görev sırası: önce şu onarım, sonra önceki ev.</summary>
+    static void Chain(HouseEvent ev, int order, string station, HouseEvent previous)
+    {
+        ev.questOrder = order;
+        ev.requiredStation = station;
+        ev.previous = previous;
+    }
+
+    static Material RandomWall()
+    {
+        float r = Random.value;
+        return r < 0.3f ? M.plaster : r < 0.55f ? M.plasterDirty : r < 0.75f ? M.stone : r < 0.88f ? M.wood : M.darkStone;
+    }
+
     static PropFactory.HouseOptions SmallOptions(float w, float d) => new PropFactory.HouseOptions
     {
-        width = w, depth = d, wallHeight = 3.0f, roofHeight = Random.Range(1.9f, 2.4f), redRoof = Random.value < 0.4f,
+        width = w, depth = d, wallHeight = Random.Range(3.0f, 3.5f), roofHeight = Random.Range(1.9f, 2.8f), redRoof = Random.value < 0.4f,
+        wall = RandomWall(), porch = Random.value < 0.5f, annex = Random.value < 0.5f,
     };
 
     static EventSpot Spot(MonoBehaviour owner, Transform parent, string name, Vector3 local, Vector3 size, string key, string tr, string en)
@@ -656,14 +703,15 @@ public static class WorldBuilder
 
         // 1) Kilitli ev: kapı kilitli, içeride dolaptan vuruşlar
         {
-            var o = SmallOptions(6f, 6.4f);
+            var o = SmallOptions(8f, 7.4f);
             o.locked = true;
             EventHouse<KnockHouse>(village, "Kilitli Ev", new[] { 200f, 190f, 212f, 222f }, 40f, 56f, o, "ev_kilitli", "Kilitli ev", "The locked house", 1, 7);
         }
 
         // 2) Cinli ev: ocak, ayna, beşik, yatak; biri doğru yer
         {
-            var o = SmallOptions(6.4f, 6.6f);
+            var o = SmallOptions(8.6f, 8f);
+            o.annex = true;
             var ev = EventHouse<HauntedHouse>(village, "Cinli Ev", new[] { 262f, 250f, 275f, 286f }, 40f, 56f, o, "ev_cinli", "Cinli ev", "The haunted house", 2, 9);
             var t = ev.transform;
             float w = o.width, d = o.depth, zp = -d * 0.1f;
@@ -672,9 +720,9 @@ public static class WorldBuilder
             slots.RemoveAll(sl => sl.pos.x > 0 && sl.pos.z > 0);
             var stovePos = new Vector3(w / 2 - k - 0.45f, y, d / 2 - k - 0.6f);
             PropFactory.Stove(t, stovePos, -90f);
-            var mirrorPos = new Vector3(-w * 0.12f, plinth + 1.5f, zp + k / 2);
+            var mirrorPos = new Vector3(IsLarge(o) ? 0f : -w * 0.12f, plinth + 1.5f, zp + k / 2);
             PropFactory.Mirror(t, mirrorPos, 0f).SetActive(false);
-            var cradlePos = new Vector3(w * 0.13f, y, -d / 2 + k + 0.55f);
+            var cradlePos = new Vector3(w / 2 - k - 0.7f, y, zp - 0.8f);
             PropFactory.Cradle(t, cradlePos, 90f);
             var bedPos = new Vector3(-w / 2 + k + 1.0f, y + 0.5f, -d / 2 + k + 0.5f);
             ev.spots = new[]
@@ -689,12 +737,13 @@ public static class WorldBuilder
 
         // 3) Ayşe'nin evi: duvar çizimleri → değirmenin un ambarı
         {
-            var o = SmallOptions(5.8f, 6.2f);
+            var o = SmallOptions(6.8f, 7f);
+            o.porch = true;
             var ev = EventHouse<RescueHouse>(village, "Ayşe'nin Evi", new[] { 160f, 170f, 150f, 178f }, 40f, 56f, o, "ev_ayse", "Ayşe'nin evi", "Ayşe's house", 3, 8);
             ev.who = RescueHouse.Who.Ayse;
             var t = ev.transform;
             float w = o.width, d = o.depth;
-            var drawPos = new Vector3(w * 0.06f, plinth + 1.15f, -d / 2 + k);
+            var drawPos = new Vector3(-w / 2 + 1.3f, plinth + 1.25f, -d / 2 + k);
             PropFactory.WallDrawings(t, drawPos, 0f);
             ev.clue = Spot(ev, t, "Olay: Çizimler", drawPos + new Vector3(0, 0, 0.25f), new Vector3(1.8f, 1.1f, 0.5f), "cizim", "Duvardaki çizimlere bak", "Look at the drawings on the wall");
             // Değirmenin yanında, köye bakan tarafta ambar kapağı
@@ -725,7 +774,8 @@ public static class WorldBuilder
 
         // 4) Mehmet'in evi: günlük → ahırın arkasındaki saman deliği
         {
-            var o = SmallOptions(6.2f, 6.4f);
+            var o = SmallOptions(8.4f, 7.6f);
+            o.wall = M.wood;
             var ev = EventHouse<RescueHouse>(village, "Mehmet'in Evi", new[] { 62f, 72f, 52f, 82f }, 34f, 48f, o, "ev_mehmet", "Mehmet'in evi", "Mehmet's house", 4, 8);
             ev.who = RescueHouse.Who.Mehmet;
             ev.givesDetectorPart = true;
@@ -734,6 +784,7 @@ public static class WorldBuilder
             var bookPos = new Vector3(-w / 2 + k + 0.6f, y + 0.8f, d / 2 - k - 0.75f);
             Box(t, bookPos, new Vector3(0.22f, 0.05f, 0.3f), M.leather, new Vector3(0, 12f, 0));
             Box(t, bookPos + new Vector3(0, 0.03f, 0), new Vector3(0.2f, 0.01f, 0.28f), M.paper, new Vector3(0, 12f, 0));
+            ClearNotesNear(t, bookPos);
             ev.clue = Spot(ev, t, "Olay: Günlük", bookPos, new Vector3(0.7f, 0.4f, 0.7f), "gunluk", "Mehmet'in günlüğünü oku", "Read Mehmet's diary");
             var hay = barn != null ? barn.TransformPoint(new Vector3(5.8f, 0, -4.6f)) : new Vector3(50f, 0, -50f);
             var hayRoot = Group(village, "Saman Deliği", OnTerrain(hay), barn != null ? barn.eulerAngles.y : 0f);
@@ -760,28 +811,45 @@ public static class WorldBuilder
 
         // 5) Elif'in evi: ayna; arkanı dönmeden çık
         {
-            var o = SmallOptions(6f, 6.4f);
+            var o = SmallOptions(7.6f, 7.2f);
+            o.annex = false;
             var ev = EventHouse<MirrorHouse>(village, "Elif'in Evi", new[] { 340f, 350f, 330f, 2f }, 40f, 54f, o, "ev_elif", "Elif'in evi", "Elif's house", 5, 8);
             var t = ev.transform;
             float w = o.width, d = o.depth, zp = -d * 0.1f;
-            var mirrorPos = new Vector3(-w * 0.12f, plinth + 1.5f, zp + k / 2);
+            var mirrorPos = new Vector3(IsLarge(o) ? 0f : -w * 0.12f, plinth + 1.5f, zp + k / 2);
             ev.reflection = PropFactory.Mirror(t, mirrorPos, 0f);
             ev.mirror = Spot(ev, t, "Olay: Ayna", mirrorPos + new Vector3(0, 0, 0.2f), new Vector3(0.8f, 1.2f, 0.4f), "ayna", "Ayna", "Mirror");
         }
 
         // 6) Muhtarın evi: radyo ve kayıp ilanları (köyün içinde)
         {
-            var o = SmallOptions(6.6f, 6.6f);
+            var o = SmallOptions(9.2f, 8.2f);
             o.redRoof = true;
+            o.porch = true;
+            o.wall = M.darkStone;
             var ev = EventHouse<RadioHouse>(village, "Muhtarın Evi", new[] { 236f, 118f, 14f, 300f }, 33f, 42f, o, "ev_muhtar", "Muhtarın evi", "The headman's house", 6, 10);
             var t = ev.transform;
             float w = o.width, d = o.depth, zp = -d * 0.1f;
             var radioPos = new Vector3(-w / 2 + k + 0.6f, y + 0.79f, d / 2 - k - 0.75f);
+            ClearNotesNear(t, radioPos);
             PropFactory.Radio(t, radioPos, 90f);
-            PropFactory.MissingPosters(t, new Vector3(-w * 0.12f, plinth + 1.6f, zp + k / 2), 0f);
+            PropFactory.MissingPosters(t, new Vector3(IsLarge(o) ? 0f : -w * 0.12f, plinth + 1.6f, zp + k / 2), 0f);
             ev.radio = Spot(ev, t, "Olay: Radyo", radioPos + new Vector3(0, 0.2f, 0), new Vector3(0.7f, 0.5f, 0.6f), "radyo", "Radyo", "Radio");
             ev.correct = Random.Range(2, ev.frequencies);
         }
+
+        // Görev zinciri (sıra): kuyu → fısıltılı ev, meydan feneri → Ayşe, doğu yıkık ev → kilitli ev,
+        // güney feneri → Mehmet, batı yıkık ev → cinli ev, şapel feneri → Elif, şapel çanı → muhtar.
+        HouseEvent H(string id) => eventHouses.Find(e => e.ev.id == id).ev;
+        var whisper = whisperHouse.GetComponent<WhisperHouse>();
+        foreach (var door in whisperHouse.GetComponentsInChildren<Door>()) GateDoor(door, whisper);
+        Chain(whisper, 1, "kuyu", null);
+        Chain(H("ev_ayse"), 2, "fener_meydan", whisper);
+        Chain(H("ev_kilitli"), 3, "ev_dogu", H("ev_ayse"));
+        Chain(H("ev_mehmet"), 4, "fener_guney", H("ev_kilitli"));
+        Chain(H("ev_cinli"), 5, "ev_bati", H("ev_mehmet"));
+        Chain(H("ev_elif"), 6, "fener_sapel", H("ev_cinli"));
+        Chain(H("ev_muhtar"), 7, "sapel", H("ev_elif"));
     }
 
     /// <summary>
@@ -803,6 +871,7 @@ public static class WorldBuilder
         {
             door.id = "kapi_konak";
             door.requiredLetters = Letters.Count;
+            door.requiredStation = "degirmen"; // görev zincirinin sonu: değirmen onarılmalı
         }
         // Önünde paslı demir çit ve kapı, iki kuru ağaç
         Vector3 L(float x, float z) => OnTerrain(mansion.TransformPoint(new Vector3(x, 0, z)));
@@ -815,6 +884,7 @@ public static class WorldBuilder
 
         // İçerisi ve final (Aşama 6)
         PropFactory.FurnishMansion(mansion, o, out var notePos, out var ledgerPos);
+        ClearNotesNear(mansion, notePos);
         var fin = mansion.gameObject.AddComponent<MansionFinal>();
         fin.boundsCenter = new Vector3(0, 0.45f + 2.2f, 0);
         fin.boundsHalf = new Vector3(o.width / 2 - 0.15f, 2.3f, o.depth / 2 - 0.15f);

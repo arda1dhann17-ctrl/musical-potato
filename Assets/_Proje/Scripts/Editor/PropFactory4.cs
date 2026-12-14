@@ -52,7 +52,10 @@ public static partial class PropFactory
         float w = o.width, d = o.depth, hw = o.wallHeight, k = WallThick / 2f;
         var front = new Vector3(w / 2f, DoorWidth, DoorHeight);
         Wall(t, new Vector2(-w / 2, d / 2 - k), new Vector2(w / 2, d / 2 - k), plinth, hw, wallMat, front);
-        Wall(t, new Vector2(-w / 2, -d / 2 + k), new Vector2(w / 2, -d / 2 + k), plinth, hw, wallMat);
+        if (o.backDoor)
+            Wall(t, new Vector2(-w / 2, -d / 2 + k), new Vector2(w / 2, -d / 2 + k), plinth, hw, wallMat, new Vector3(o.backDoorX + w / 2, DoorWidth, DoorHeight));
+        else
+            Wall(t, new Vector2(-w / 2, -d / 2 + k), new Vector2(w / 2, -d / 2 + k), plinth, hw, wallMat);
         if (o.sideDoor)
             Wall(t, new Vector2(-w / 2 + k, -d / 2), new Vector2(-w / 2 + k, d / 2), plinth, hw, wallMat, new Vector3(d * 0.75f, DoorWidth, DoorHeight));
         else
@@ -107,7 +110,20 @@ public static partial class PropFactory
             foreach (var sz in new[] { -1f, 1f })
                 Box(g, new Vector3(sx * (size.x / 2 - 0.06f), 0.37f, sz * (size.y / 2 - 0.06f)), new Vector3(0.06f, 0.74f, 0.06f), M.darkWood);
         if (Chance(0.6f)) Cyl(g, new Vector3(R(-0.2f, 0.2f), 0.84f, R(-0.1f, 0.1f)), 0.1f, 0.12f, M.candle);
-        if (Chance(0.5f)) Box(g, new Vector3(R(-0.25f, 0.25f), 0.79f, R(-0.15f, 0.15f)), new Vector3(0.2f, 0.01f, 0.28f), M.paper, new Vector3(0, R(0, 90), 0));
+        if (Chance(0.5f)) ReadablePaper(g, new Vector3(R(-0.25f, 0.25f), 0.79f, R(-0.15f, 0.15f)));
+    }
+
+    static int noteCounter;
+    public static void ResetCounters() => noteCounter = 0;
+
+    /// <summary>Okunabilen kâğıt: [E] ile köylülerin notlarından biri okunur.</summary>
+    public static void ReadablePaper(Transform t, Vector3 pos)
+    {
+        var p = Box(t, pos, new Vector3(0.2f, 0.01f, 0.28f), M.paper, new Vector3(0, R(0, 90), 0), false, "Not");
+        var col = p.AddComponent<BoxCollider>();
+        col.isTrigger = true;
+        col.size = new Vector3(2.5f, 25f, 1.8f); // kâğıt çok ince; bakması kolay olsun (ölçek: 0.2 x 0.01 x 0.28)
+        p.AddComponent<ReadableNote>().index = noteCounter++ % ReadableNote.Count;
     }
 
     static void Chair(Transform t, Vector3 pos, float rotY, bool fallen = false)
@@ -215,6 +231,53 @@ public static partial class PropFactory
         for (int i = 0; i < 3; i++)
             Box(t, new Vector3(-1.5f + i * 1.4f, plinth + 1.7f, zp + k / 2 + 0.02f), new Vector3(0.5f, 0.65f, 0.03f), M.darkWood);
         Rug(t, new Vector3(0, y, 1.6f), 0f, new Vector2(3f, 1.6f));
+        return slots;
+    }
+
+    /// <summary>
+    /// Büyük ev (8 m ve üstü): önde geniş oturma odası (iki masa, ocak köşesi boş), arkada iki oda:
+    /// solda yatak odası, sağda kiler. Kap yerleri FurnishSmallHouse ile aynı sırada:
+    /// [0] kilerin arka köşesi, [1] oturma odasının sol duvarı, [2] (varsa) ön sağ köşe, sonra ekler.
+    /// Olay eşyaları aynı yerlere gelir: ara duvar ön yüzü solda (ayna, ilanlar), ön sol masa (günlük, radyo),
+    /// yatak odasının duvarı (çizimler), kilerin sağı (beşik).
+    /// </summary>
+    public static List<Slot> FurnishLargeHouse(Transform t, HouseOptions o, Material wallMat)
+    {
+        float w = o.width, d = o.depth, hw = o.wallHeight, plinth = 0.45f, k = WallThick;
+        float zp = -d * 0.1f, doorX = w * 0.2f, split = -w * 0.1f;
+        // Ön oda ile arka odalar arasında duvar, kilere açılan kapı boşluğu
+        Wall(t, new Vector2(-w / 2 + k, zp), new Vector2(w / 2 - k, zp), plinth, hw, wallMat,
+             new Vector3(doorX + w / 2 - k, 1.0f, 2.1f), new Vector3(split - 0.75f + w / 2 - k, 0.9f, 2.1f));
+        // Arka odaları ayıran duvar
+        Wall(t, new Vector2(split, -d / 2 + k), new Vector2(split, zp), plinth, hw, wallMat);
+
+        var slots = new List<Slot>();
+        float y = plinth + 0.05f;
+        // [0] kilerin arka sağ köşesi
+        slots.Add(new Slot(new Vector3(w / 2 - k - 0.5f, y, -d / 2 + k + 0.25f), 0f, Chance(0.5f) ? ContainerKind.Cekmece : ContainerKind.Dolap));
+        // [1] oturma odasının sol duvarı
+        slots.Add(new Slot(new Vector3(-w / 2 + k + 0.27f, y, zp + k / 2 + 0.65f), 90f, Chance(0.7f) ? ContainerKind.Dolap : ContainerKind.Cekmece));
+        // [2] ön sağ köşe
+        if (Chance(0.7f)) slots.Add(new Slot(new Vector3(w / 2 - k - 0.32f, y, d / 2 - k - 0.6f), -90f, Chance(0.6f) ? ContainerKind.Sandik : ContainerKind.Fici));
+        // Yatak odası: yatak arka duvarda, ayak ucunda sandık
+        Bed(t, new Vector3(-w / 2 + k + 1.0f, y, -d / 2 + k + 0.5f), 90f);
+        slots.Add(new Slot(new Vector3(-w / 2 + k + 0.35f, y, zp - 0.55f), 90f, ContainerKind.Sandik));
+        Rug(t, new Vector3((-w / 2 + split) / 2f, y, (zp - d / 2) / 2f + 0.3f), 0f, new Vector2(1.2f, 1.0f));
+        // Kiler: raf ve çuvallar (arka kapının önünü kapatmasınlar)
+        Shelf(t, new Vector3(w / 2 - k - 0.12f, y, -d / 2 + k + 1.3f), -90f);
+        Sack(t, new Vector3(split + 0.45f, y, zp - 0.6f));
+        if (Chance(0.6f)) Sack(t, new Vector3(split + 0.45f, y, zp - 1.3f));
+        // Oturma odası: ön solda masa, sol ortada ikinci masa ve sandalyeler, raflar, kilimler
+        Table(t, new Vector3(-w / 2 + k + 0.6f, y, d / 2 - k - 0.75f), 90f, new Vector2(0.95f, 0.7f));
+        Chair(t, new Vector3(-w / 2 + k + 0.6f, y, d / 2 - k - 1.45f), 0f, o.abandoned && Chance(0.4f));
+        var mid = new Vector3(-w * 0.18f, y, (zp + d / 2) / 2f + 0.1f);
+        Table(t, mid, 0f, new Vector2(1.5f, 0.85f));
+        Chair(t, mid + new Vector3(0, 0, -0.75f), 0f, o.abandoned && Chance(0.5f));
+        Chair(t, mid + new Vector3(0, 0, 0.75f), 180f);
+        Shelf(t, new Vector3(w / 2 - k - 0.12f, y, zp + 1.0f), -90f);
+        Shelf(t, new Vector3(-w * 0.3f, y, d / 2 - k - 0.12f), 180f);
+        Rug(t, new Vector3(0, y, (zp + d / 2) / 2f), 0f, new Vector2(2.4f, 1.6f));
+        if (o.lit) PointLight(t, new Vector3(0, plinth + 2.2f, zp + 1.5f), new Color(1f, 0.6f, 0.3f), 6f, 0.6f);
         return slots;
     }
 }

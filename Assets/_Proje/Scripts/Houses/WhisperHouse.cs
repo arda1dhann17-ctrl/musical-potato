@@ -91,6 +91,6 @@ public class WhisperHouse : HouseEvent
         GameManager.Instance.Hurt();
         GameHUD.Show(Loc.T("Kutudan buz gibi bir el uzanıp seni yaraladı! (-1 can) Bu o ses değildi.\nBir şey seni duydu. Kaç ya da saklan!",
                            "An icy hand reached out of the box and hurt you! (-1 heart) That was not the voice.\nSomething heard you. Run or hide!"), 5f);
-        if (frontDoor != null) SummonNearest(OutsideFrontDoor(5f), Player.transform.position);
+        if (frontDoor != null) SummonNearest(OutsideFrontDoor(14f), transform.position);
     }
 }

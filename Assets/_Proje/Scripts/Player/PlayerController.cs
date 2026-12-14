@@ -324,8 +324,35 @@ public class PlayerController : MonoBehaviour
 
     // ---------- Etkileşim ve eşyalar ----------
 
+    HouseVolume currentHouse;
+    float outsideWarnTimer;
+
+    /// <summary>Ev içi: dışarıda canavar dolaşırsa uyarır; evden çıkınca kapıdaki canavarlar uzaklaşır.</summary>
+    void UpdateHouse()
+    {
+        var h = HouseVolume.At(transform.position);
+        if (currentHouse != null && h == null) Monster.PlayerLeftHouse(transform.position);
+        currentHouse = h;
+        if (h == null || !GameFlow.IsPlaying) return;
+        outsideWarnTimer -= Time.deltaTime;
+        if (outsideWarnTimer > 0f) return;
+        foreach (var m in Monster.All)
+        {
+            float d = Vector3.Distance(m.transform.position, transform.position);
+            if (d < 24f && !m.IsChasing)
+            {
+                outsideWarnTimer = 25f;
+                AudioManager.PlayAt("canavar_adim", m.transform.position, 0.9f, 30f, 0.85f);
+                GameHUD.Toast(Loc.T("Dışarıda ağır ayak sesleri... Bir süre bekle ya da başka kapıdan çık.",
+                                    "Heavy footsteps outside... Wait a while or leave through another door."), 5f);
+                break;
+            }
+        }
+    }
+
     void UpdateInteraction()
     {
+        UpdateHouse();
         CurrentTarget = null;
         var ray = new Ray(cam.transform.position, cam.transform.forward);
         if (Physics.Raycast(ray, out var hit, interactDistance, ~0, QueryTriggerInteraction.Collide))

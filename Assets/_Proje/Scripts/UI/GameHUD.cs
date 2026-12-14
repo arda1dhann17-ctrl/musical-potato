@@ -194,6 +194,8 @@ public class GameHUD : MonoBehaviour
         string text = $"<b>{Loc.T("KÖYÜ ONAR", "REPAIR THE VILLAGE")}  {gm.CompletedUpgrades}/{gm.TotalUpgrades}</b>";
         if (gm.TotalHouses > 0) text += $"   <b>{Loc.T("EVLER", "HOUSES")}  {gm.SolvedHouses}/{gm.TotalHouses}</b>";
         text += $"   <b>{Loc.T("SAYFALAR", "PAGES")}  {gm.LetterCount}/{Letters.Count}</b>";
+        // Görev zinciri: sıradaki ev ve açılması için gereken onarım
+        string quest = QuestLine(gm, player, s, ref next);
         var mansion = MansionFinal.Instance;
         if (MansionFinal.SiegeRemaining >= 0f)
         {
@@ -204,15 +206,50 @@ public class GameHUD : MonoBehaviour
             UI.Shadowed(new Rect(0, 60 * s, w, 60 * s), Loc.T("GÜN DOĞANA KADAR DAYAN", "SURVIVE UNTIL DAWN") + $"  {(int)r / 60}:{(int)r % 60:00}", big, 3f);
             next = null;
         }
-        else if (mansion != null && gm.LetterCount >= Letters.Count)
+        else if (mansion != null && quest == null && gm.LetterCount >= Letters.Count)
         {
             float md = Vector3.Distance(mansion.transform.position, player.transform.position);
             text += $"\n{Loc.T("Dedenin konağına git", "Go to grandfather's mansion")} ({Direction(mansion.transform.position)}, {Mathf.RoundToInt(md)} m)";
             next = null;
         }
-        if (next != null)
+        if (quest != null) text += "\n" + quest;
+        else if (next != null)
             text += $"\n{Loc.T("En yakın", "Nearest")}: {next.DisplayName} ({Direction(next.transform.position)}, {Mathf.RoundToInt(best)} m)\n<size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(next)}</size>";
-        UI.Shadowed(new Rect(w - 640 * s, 24 * s, 610 * s, 140 * s), text, UI.LabelRight, 2f);
+        UI.Shadowed(new Rect(w - 700 * s, 24 * s, 670 * s, 170 * s), text, UI.LabelRight, 2f);
+    }
+
+    /// <summary>Sıradaki görev yazısı. Görev bir onarımsa "next" o onarım olur (gerekenler altta yazar).</summary>
+    static string QuestLine(GameManager gm, PlayerController player, float s, ref UpgradeStation next)
+    {
+        if (MansionFinal.SiegeRemaining >= 0f) return null;
+        HouseEvent cur = null;
+        foreach (var h in HouseEvent.All)
+            if (!h.Solved && h.questOrder > 0 && (cur == null || h.questOrder < cur.questOrder)) cur = h;
+        string g = Loc.T("GÖREV", "QUEST");
+        if (cur != null)
+        {
+            var st = cur.RequiredStation;
+            if (st != null && !st.Done)
+            {
+                next = null;
+                float d = Vector3.Distance(st.transform.position, player.transform.position);
+                return $"<color=#e0b84a>{g}:</color> {Loc.T($"{st.DisplayName} onar", $"Repair: {st.DisplayName}")} → {Loc.T($"{cur.Title} açılır", $"{cur.Title} opens")}\n"
+                     + $"({Direction(st.transform.position)}, {Mathf.RoundToInt(d)} m)  <size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(st)}</size>";
+            }
+            float hd = Vector3.Distance(cur.transform.position, player.transform.position);
+            next = null;
+            return $"<color=#e0b84a>{g}:</color> {Loc.T($"{cur.Title} — içeri gir ve sırrını çöz", $"{cur.Title} — go inside and solve it")}\n({Direction(cur.transform.position)}, {Mathf.RoundToInt(hd)} m)";
+        }
+        // Bütün evler bitti: kalan onarımlar (değirmen), sonra konak
+        foreach (var st in UpgradeStation.All)
+            if (!st.Done)
+            {
+                next = null;
+                float d = Vector3.Distance(st.transform.position, player.transform.position);
+                return $"<color=#e0b84a>{g}:</color> {Loc.T($"{st.DisplayName} onar → dedenin konağı açılır", $"Repair: {st.DisplayName} → grandfather's mansion opens")}\n"
+                     + $"({Direction(st.transform.position)}, {Mathf.RoundToInt(d)} m)  <size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(st)}</size>";
+            }
+        return null;
     }
 
     static string NeedText(UpgradeStation st)

@@ -260,6 +260,13 @@ public class Monster : MonoBehaviour
         }
 
         Vector3 next = transform.position + dir * speed * Time.deltaTime;
+        // Kovalamıyorsa evlere girmez (içeride burun buruna gelmeyelim)
+        if (state != State.Chase && HouseVolume.At(next, 0.3f) != null && HouseVolume.At(transform.position) == null)
+        {
+            if (state == State.Investigate) { SetState(State.Roam); }
+            PickRoamTarget();
+            return;
+        }
         if (SafeZone.At(next) != null)
         {
             if (state == State.Chase || state == State.Stalk) RetreatFar();
@@ -301,6 +308,20 @@ public class Monster : MonoBehaviour
         Investigate(searchAround);
     }
 
+    /// <summary>
+    /// Oyuncu bir evden çıktı: kovalamayan ve kapıya yakın canavarlar uzaklaşır,
+    /// birkaç saniye de kovalamaya başlamazlar. Her çıkış çaresiz bir ölüm olmasın.
+    /// </summary>
+    public static void PlayerLeftHouse(Vector3 at)
+    {
+        foreach (var m in All)
+        {
+            m.cooldown = Mathf.Max(m.cooldown, 4f);
+            if (m.state == State.Chase) continue;
+            if (Vector3.Distance(m.transform.position, at) < 18f) { m.TeleportFar(); m.SetState(State.Roam); m.PickRoamTarget(); }
+        }
+    }
+
     bool ArrivedAt(Vector3 p) => Flat(p - transform.position).magnitude < 1.5f;
 
     void PickRoamTarget()
@@ -319,6 +340,8 @@ public class Monster : MonoBehaviour
         }
         if (c.magnitude > roamRadius) c = c.normalized * roamRadius;
         if (SafeZone.At(c, 2f) != null) c += (c - SafeZone.At(c, 2f).transform.position).normalized * 15f;
+        var hv = HouseVolume.At(c, 3f);
+        if (hv != null) c += (c - hv.transform.position).normalized * 10f;
         target = c;
         stateTimer = 0f;
     }
