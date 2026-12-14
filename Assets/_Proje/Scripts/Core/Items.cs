@@ -23,6 +23,8 @@ public enum ItemType
     Yiyecek,        // Ye: nefes dolar; dükkâna satılabilir
     Anahtar,        // Kilitli sandık açar
     Maymuncuk,      // Kilitli sandığı gürültüyle açar
+    DedektorParcasi,// Üç tanesi birleşince dedektör olur
+    Dedektor,       // Cinli evde görünmeyeni bulur (tükenmez)
 }
 
 public class ItemInfo
@@ -61,6 +63,7 @@ public static class ItemDB
         ItemType.PilKucuk, ItemType.Pil, ItemType.Mum, ItemType.Tutsu, ItemType.IlkYardim, ItemType.Yiyecek,
         ItemType.Tuzak, ItemType.TuzakIp, ItemType.Kibrit, ItemType.Anahtar, ItemType.Maymuncuk,
         ItemType.Tahta, ItemType.Civi, ItemType.Halat, ItemType.GazYagi, ItemType.TamirCantasi, ItemType.Cekic,
+        ItemType.Dedektor, ItemType.DedektorParcasi,
     };
 
     static ItemDB()
@@ -102,8 +105,14 @@ public static class ItemDB
             0, color: new Color(0.85f, 0.75f, 0.35f), icon: "AN");
         Add(ItemType.Maymuncuk, "MAYMUNCUK", "Kilitli bir sandığı zorla açar ama çok ses çıkarır. Tek kullanımlık.",
             12, color: new Color(0.6f, 0.6f, 0.65f), icon: "MY");
+        Add(ItemType.DedektorParcasi, "DEDEKTÖR PARÇASI", "Dedenin yaptığı garip aletin bir parçası. Üç parça birleşince dedektör olur.",
+            0, color: new Color(0.55f, 0.75f, 0.8f), icon: "DP");
+        Add(ItemType.Dedektor, "DEDEKTÖR", "Dedenin aleti. Görünmeyen şeylerin yakınında tıklar; yaklaştıkça hızlanır. Tükenmez.",
+            0, tool: true, color: new Color(0.45f, 0.9f, 0.95f), icon: "DT");
 
         // English
+        En(ItemType.DedektorParcasi, "DETECTOR PART", "DP", "A part of grandfather's strange device. Three parts make a detector.");
+        En(ItemType.Dedektor, "DETECTOR", "DT", "Grandfather's device. It clicks near unseen things, faster as you get closer. Never wears out.");
         En(ItemType.Tuzak, "TRAP", "TP", "Iron bear trap. Place it on the ground (Q); it wounds the monster that steps on it and drives it away. Single use.");
         En(ItemType.TuzakIp, "TRIP WIRE", "TW", "Alarm rope with bells. Stretch it across a path (Q); if the monster crosses it, the bell rings and you learn where it is.");
         En(ItemType.ElFeneri, "FLASHLIGHT", "FL", "A stronger flashlight that lights farther and wider. Its battery also lasts longer.");

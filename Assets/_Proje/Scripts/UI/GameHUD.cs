@@ -22,10 +22,10 @@ public class GameHUD : MonoBehaviour
         instance.messageUntil = Time.unscaledTime + seconds;
     }
 
-    public static void Toast(string text)
+    public static void Toast(string text, float seconds = 2.2f)
     {
         if (instance == null) return;
-        instance.toasts.Add((text, Time.unscaledTime + 2.2f));
+        instance.toasts.Add((text, Time.unscaledTime + seconds));
         if (instance.toasts.Count > 4) instance.toasts.RemoveAt(0);
     }
 
@@ -44,6 +44,18 @@ public class GameHUD : MonoBehaviour
                                  : new[] { "kuzey", "kuzeydoğu", "doğu", "güneydoğu", "güney", "güneybatı", "batı", "kuzeybatı" };
         int i = Mathf.RoundToInt(((ang + 360f) % 360f) / 45f) % 8;
         return names[i];
+    }
+
+    /// <summary>Cinli evde dedektörün göstergesi: doğru yere yaklaştıkça dolar ve kızarır.</summary>
+    static void DrawDetector(float s, float w, float h)
+    {
+        float v = HauntedHouse.DetectorReading;
+        if (v < 0f) return;
+        float bw = 260 * s, bh = 16 * s, x = w / 2 - bw / 2, y = h - 250 * s;
+        UI.Fill(new Rect(x - 3 * s, y - 3 * s, bw + 6 * s, bh + 6 * s), new Color(0, 0, 0, 0.6f));
+        float pulse = 0.75f + Mathf.Sin(Time.time * (4f + v * 20f)) * 0.25f;
+        UI.Fill(new Rect(x, y, bw * Mathf.Max(0.04f, v), bh), Color.Lerp(new Color(0.3f, 0.8f, 0.9f), new Color(1f, 0.25f, 0.2f), v) * pulse);
+        UI.Shadowed(new Rect(0, y - 30 * s, w, 28 * s), Loc.T("DEDEKTÖR", "DETECTOR"), UI.LabelCenter, 2f);
     }
 
     void OnGUI()
@@ -68,6 +80,7 @@ public class GameHUD : MonoBehaviour
         DrawCompass(player, s, w);
         DrawObjective(gm, player, s, w);
         DrawHotbar(gm, player, s, w, h);
+        DrawDetector(s, w, h);
 
         // Çimenlikte saklanma
         if (player.InTallGrass)

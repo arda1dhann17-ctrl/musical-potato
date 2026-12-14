@@ -19,6 +19,10 @@ public abstract class HouseEvent : MonoBehaviour
     [Tooltip("Ev temizlenince yanan ışıklar.")]
     public Light[] solvedLights = new Light[0];
     public int coinReward = 6;
+    [Tooltip("Bu evde bulunan dedenin mektup sayfası (-1: yok). Ev temizlenince verilir (önce verilmediyse).")]
+    public int letterPage = -1;
+    [Tooltip("Ev temizlenince ortaya çıkan şeyler (ör. kurtarılan kişi meydanda belirir).")]
+    public GameObject[] showWhenSolved = new GameObject[0];
 
     public bool Solved { get; private set; }
     public string Title => Loc.T(titleTr, titleEn);
@@ -35,7 +39,47 @@ public abstract class HouseEvent : MonoBehaviour
     {
         if (safeZone) safeZone.active = false;
         foreach (var l in solvedLights) if (l) l.enabled = false;
+        foreach (var g in showWhenSolved) if (g) g.SetActive(false);
     }
+
+    // ---------- Olay noktaları ve ara adımlar ----------
+
+    /// <summary>Evin bir olay noktasına (EventSpot) bakınca gösterilen yazı.</summary>
+    public virtual string SpotPrompt(EventSpot spot) => "[E] " + spot.Label;
+
+    /// <summary>Oyuncu bir olay noktasıyla etkileşti.</summary>
+    public virtual void SpotUsed(EventSpot spot, PlayerController player) { }
+
+    /// <summary>Kayıttan yüklerken ara adımları geri getirmek için (ör. ipucu bulundu mu).</summary>
+    public virtual void RestoreProgress() { }
+
+    /// <summary>Görevin bir ara adımı kayda geçer: "id_adım".</summary>
+    protected void MarkStep(string step) => GameManager.Instance.MarkCollected(id + "_" + step);
+    protected bool HasStep(string step) => GameManager.Instance != null && GameManager.Instance.IsCollected(id + "_" + step);
+
+    /// <summary>Bu evin mektup sayfasını ver (zaten bulunduysa bir şey olmaz).</summary>
+    protected void GiveLetter(bool openJournal = true)
+    {
+        var gm = GameManager.Instance;
+        if (letterPage >= 0 && gm != null && !gm.HasLetter(letterPage)) gm.FoundLetter(letterPage, openJournal);
+    }
+
+    /// <summary>En yakın canavarı bir noktaya çağırır: oraya gelir ve çevrede arar.</summary>
+    protected void SummonNearest(Vector3 at, Vector3 searchAround)
+    {
+        Monster nearest = null;
+        float best = float.MaxValue;
+        foreach (var m in Monster.All)
+        {
+            float d = Vector3.Distance(m.transform.position, at);
+            if (d < best) { best = d; nearest = m; }
+        }
+        if (nearest != null) nearest.Summon(at, searchAround);
+    }
+
+    /// <summary>Ön kapının dışında, kapıdan birkaç metre ötede bir nokta.</summary>
+    protected Vector3 OutsideFrontDoor(float meters) =>
+        (frontDoor ? frontDoor.transform.position : transform.position) + transform.forward * meters;
 
     public bool Contains(Vector3 p)
     {
@@ -50,6 +94,7 @@ public abstract class HouseEvent : MonoBehaviour
         ApplySolved();
         GameManager.Instance.MarkCollected(id);
         GameManager.Instance.HouseSolved(this);
+        GiveLetter(false);
     }
 
     /// <summary>Kayıttan yüklerken: sessizce temizlenmiş hale getir.</summary>
@@ -60,6 +105,7 @@ public abstract class HouseEvent : MonoBehaviour
         Solved = true;
         if (safeZone) safeZone.active = true;
         foreach (var l in solvedLights) if (l) l.enabled = true;
+        foreach (var g in showWhenSolved) if (g) g.SetActive(true);
         OnSolved();
     }
 

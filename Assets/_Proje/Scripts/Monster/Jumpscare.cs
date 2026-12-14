@@ -30,10 +30,17 @@ public class Jumpscare : MonoBehaviour
     public void Begin(Monster monster)
     {
         if (active) return;
-        StartCoroutine(Run(monster));
+        StartCoroutine(Run(monster, monster.transform.position));
     }
 
-    IEnumerator Run(Monster monster)
+    /// <summary>Canavarsız korkutma (ev olayları): yüz ekrana gelir, bir can gider.</summary>
+    public void BeginGhost(Vector3 from)
+    {
+        if (active) return;
+        StartCoroutine(Run(null, from));
+    }
+
+    IEnumerator Run(Monster monster, Vector3 from)
     {
         active = true;
         var player = GameFlow.Instance.player;
@@ -41,14 +48,17 @@ public class Jumpscare : MonoBehaviour
         GameFlow.Instance.SetJumpscare(true);
 
         // Oyuncuyu canavara döndür, canavarı tam önüne getir
-        Vector3 dir = monster.transform.position - player.transform.position;
+        Vector3 dir = from - player.transform.position;
         dir.y = 0f;
         if (dir.sqrMagnitude < 0.01f) dir = player.transform.forward;
         dir.Normalize();
         player.transform.rotation = Quaternion.LookRotation(dir);
-        monster.transform.position = Shapes.OnGround(player.transform.position + dir * 1.0f);
-        monster.transform.rotation = Quaternion.LookRotation(-dir);
-        if (monster.rig) monster.rig.SetAttackPose(true);
+        if (monster != null)
+        {
+            monster.transform.position = Shapes.OnGround(player.transform.position + dir * 1.0f);
+            monster.transform.rotation = Quaternion.LookRotation(-dir);
+            if (monster.rig) monster.rig.SetAttackPose(true);
+        }
 
         AudioManager.Play2D("cigilik", 1f);
         AudioManager.Play2D("gerilim", 0.7f, 0.8f);
@@ -62,12 +72,15 @@ public class Jumpscare : MonoBehaviour
         {
             t += Time.deltaTime;
             // Kamera canavarın kafasına kilitlenir, canavar ileri atılır
-            Vector3 headPos = monster.rig && monster.rig.head ? monster.rig.head.position : monster.transform.position + Vector3.up * 2f;
-            monster.transform.position = Vector3.Lerp(monster.transform.position,
-                Shapes.OnGround(player.transform.position + dir * 0.55f), Time.deltaTime * 6f);
-            camT.rotation = Quaternion.Slerp(camT.rotation, Quaternion.LookRotation(headPos - camT.position), Time.deltaTime * 20f);
+            if (monster != null)
+            {
+                Vector3 headPos = monster.rig && monster.rig.head ? monster.rig.head.position : monster.transform.position + Vector3.up * 2f;
+                monster.transform.position = Vector3.Lerp(monster.transform.position,
+                    Shapes.OnGround(player.transform.position + dir * 0.55f), Time.deltaTime * 6f);
+                camT.rotation = Quaternion.Slerp(camT.rotation, Quaternion.LookRotation(headPos - camT.position), Time.deltaTime * 20f);
+                if (monster.rig) monster.rig.Animate(0f, true, false, false, camT);
+            }
             camT.position = camBase + Random.insideUnitSphere * 0.04f;
-            if (monster.rig) monster.rig.Animate(0f, true, false, false, camT);
 
             // Yüz önce belirir, sonra büyüyerek ekranı kaplar
             faceAlpha = t < 0.15f ? 0f : Mathf.Clamp01((t - 0.15f) * 8f);
@@ -86,9 +99,12 @@ public class Jumpscare : MonoBehaviour
         blackAlpha = 1f;
         faceAlpha = 0f;
 
-        if (monster.rig) monster.rig.SetAttackPose(false);
-        monster.TeleportFar();
-        monster.RetreatFar();
+        if (monster != null)
+        {
+            if (monster.rig) monster.rig.SetAttackPose(false);
+            monster.TeleportFar();
+            monster.RetreatFar();
+        }
         player.Frozen = false;
         active = false;
         GameFlow.Instance.SetJumpscare(false);

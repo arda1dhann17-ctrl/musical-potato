@@ -90,14 +90,6 @@ public class WhisperHouse : HouseEvent
         Player.Shake(0.5f, 0.1f);
         GameHUD.Show(Loc.T("Kutudan buz gibi bir nefes yükseldi... Bu o ses değildi.\nBir şey seni duydu. Kaç ya da saklan!",
                            "An icy breath rose from the box... That was not the voice.\nSomething heard you. Run or hide!"), 5f);
-        Monster nearest = null;
-        float best = float.MaxValue;
-        foreach (var m in Monster.All)
-        {
-            float d = Vector3.Distance(m.transform.position, transform.position);
-            if (d < best) { best = d; nearest = m; }
-        }
-        if (nearest != null && frontDoor != null)
-            nearest.Summon(frontDoor.transform.position + transform.forward * 5f, Player.transform.position);
+        if (frontDoor != null) SummonNearest(OutsideFrontDoor(5f), Player.transform.position);
     }
 }

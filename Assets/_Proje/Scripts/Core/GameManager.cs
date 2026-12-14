@@ -67,14 +67,17 @@ public class GameManager : MonoBehaviour
     public bool HasLetter(int i) => letters.Contains(i);
 
     /// <summary>Dedenin mektubundan bir sayfa bulundu: defter o sayfada açılır.</summary>
-    public void FoundLetter(int i)
+    public void FoundLetter(int i, bool openJournal = true)
     {
         if (i < 0 || !letters.Add(i)) return;
         AudioManager.Play2D("fisilti", 0.4f, 0.7f);
-        GameHUD.Show(Loc.T($"Dedenin mektubundan bir sayfa buldun! ({letters.Count}/{Letters.Count})   [J] defter",
-                           $"You found a page of grandfather's letter! ({letters.Count}/{Letters.Count})   [J] journal"), 5f);
+        string msg = Loc.T($"Dedenin mektubundan bir sayfa buldun! ({letters.Count}/{Letters.Count})   [J] defter",
+                           $"You found a page of grandfather's letter! ({letters.Count}/{Letters.Count})   [J] journal");
+        // Defter açılmayacaksa (ev olayının kendi mesajı varken) üstte küçük bildirim olarak göster
+        if (openJournal) GameHUD.Show(msg, 5f);
+        else GameHUD.Toast(msg, 7f);
         Notify();
-        GameFlow.Instance.OpenJournal(i);
+        if (openJournal) GameFlow.Instance.OpenJournal(i);
     }
     int spawnedExtraMonsters;
 
@@ -119,6 +122,9 @@ public class GameManager : MonoBehaviour
     /// <summary>Pili verilen miktar kadar doldurur (en fazla %100).</summary>
     public void AddBattery(float amount) { Battery = Mathf.Min(100f, Battery + amount); Notify(); }
 
+    /// <summary>Pilden bir miktar emilir (ör. cinli evde yanlış yer).</summary>
+    public void TakeBattery(float amount) { Battery = Mathf.Max(0f, Battery - amount); Notify(); }
+
     [Tooltip("Güvenli bölgede (onarılmış yerler, dükkân) pil en fazla yüzde kaça kadar dolar.")]
     public float safeChargeCap = 60f;
     [Tooltip("Güvenli bölgede pil dakikada yüzde kaç dolar.")]
@@ -146,6 +152,17 @@ public class GameManager : MonoBehaviour
         {
             items[t] = ItemCount(t) + count;
         }
+        // Üç dedektör parçası birleşince dedektör olur
+        if (t == ItemType.DedektorParcasi && ItemCount(ItemType.DedektorParcasi) >= DetectorParts && !HasItem(ItemType.Dedektor))
+        {
+            RemoveItem(ItemType.DedektorParcasi, DetectorParts);
+            items[ItemType.Dedektor] = 1;
+            AudioManager.Play2D("zil", 0.4f, 1.5f);
+            GameHUD.Show(Loc.T("Üç parçayı birleştirdin: dedenin DEDEKTÖRÜ! Görünmeyen şeylerin yakınında tıklar.",
+                               "You put the three parts together: grandfather's DETECTOR! It clicks near unseen things."), 5f);
+        }
+        else if (t == ItemType.DedektorParcasi)
+            GameHUD.Toast(Loc.T($"Dedektör parçası {ItemCount(ItemType.DedektorParcasi)}/{DetectorParts}", $"Detector part {ItemCount(ItemType.DedektorParcasi)}/{DetectorParts}"));
         Notify();
     }
 
@@ -186,8 +203,13 @@ public class GameManager : MonoBehaviour
     // ---------- Dünya ----------
 
     public void MarkCollected(string id) => collected.Add(id);
+    public bool IsCollected(string id) => collected.Contains(id);
 
     // ---------- Evler ----------
+
+    public const int DetectorParts = 3;
+    [Tooltip("Her temizlenen evde canavarların kovalama hızı bu kadar artar.")]
+    public float monsterSpeedUpPerHouse = 0.06f;
 
     public int SolvedHouses { get { int n = 0; foreach (var h in HouseEvent.All) if (h.Solved) n++; return n; } }
     public int TotalHouses => HouseEvent.All.Count;
@@ -196,9 +218,11 @@ public class GameManager : MonoBehaviour
     public void HouseSolved(HouseEvent house)
     {
         AddCoins(house.coinReward);
+        foreach (var m in Monster.All) m.chaseSpeed += monsterSpeedUpPerHouse;
         AudioManager.Play2D("zil", 0.5f, 1.2f);
-        GameHUD.Show(Loc.T($"{house.Title} temizlendi! İçi artık aydınlık ve güvenli; fenerin burada şarj olur. +{house.coinReward} akçe",
-                           $"{house.Title} is cleansed! It is lit and safe now; your flashlight charges here. +{house.coinReward} coins"), 6f);
+        // Evin kendi olay mesajı ekranın ortasında kalsın; bu bilgi üstte bildirim olarak görünür
+        GameHUD.Toast(Loc.T($"{house.Title} temizlendi: artık aydınlık ve güvenli, fenerin burada şarj olur. +{house.coinReward} akçe",
+                            $"{house.Title} is cleansed: lit and safe now, your flashlight charges here. +{house.coinReward} coins"), 7f);
         Notify();
     }
 
@@ -341,7 +365,10 @@ public class GameManager : MonoBehaviour
         foreach (var door in Door.All)
             if (!string.IsNullOrEmpty(door.id) && collected.Contains(door.id)) door.Unlock(false);
         foreach (var h in HouseEvent.All)
+        {
             if (!string.IsNullOrEmpty(h.id) && collected.Contains(h.id)) h.RestoreSolved();
+            h.RestoreProgress();
+        }
 
         CompletedUpgrades = 0;
         foreach (var s in d.stations)
@@ -351,7 +378,7 @@ public class GameManager : MonoBehaviour
             st.FromSave(s);
             if (st.Done) CompletedUpgrades++;
         }
-        foreach (var m in Monster.All) m.chaseSpeed += monsterSpeedUpPerUpgrade * CompletedUpgrades;
+        foreach (var m in Monster.All) m.chaseSpeed += monsterSpeedUpPerUpgrade * CompletedUpgrades + monsterSpeedUpPerHouse * SolvedHouses;
 
         foreach (var t in d.traps) PlacedTrap.Create(t.type, t.position, t.rotationY);
 
