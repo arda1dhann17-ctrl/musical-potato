@@ -682,7 +682,9 @@ public static class WorldBuilder
         go.AddComponent<Atmosphere>();
         go.AddComponent<GameManager>();
         go.AddComponent<GameFlow>();
-        go.AddComponent<Jumpscare>().face = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Resources/Gorsel/canavar_yuz.png");
+        var js = go.AddComponent<Jumpscare>();
+        js.face = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Resources/Gorsel/canavar_yuz.png");
+        js.eyes = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Resources/Gorsel/canavar_goz.png");
         go.AddComponent<GameHUD>();
         go.AddComponent<MainMenuUI>();
         go.AddComponent<StoryUI>();

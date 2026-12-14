@@ -22,7 +22,8 @@ dolaşan canavarlar hem korkutur hem de ilerlemeyi zorlaştırır.
 - 2 onarımdan sonra ışığa alışır: fener işe yaramaz, tütsü / tuzak / güvenli ışıklı yerler gerekir.
 - Tuzaklar tek kullanımlık.
 - Canın biterse kayıt silinir, oyun en baştan başlar.
-- Yakalarsa jumpscare: yüzü ekrana gelir, çığlık; 1 can gider.
+- Yakalarsa jumpscare: önce karanlıkta iki parlak göz ve hırıltı, sonra fener titreyerek
+  kabuk kaplı yüzü gösterir, çığlık; 1 can gider. (Eski yüz: `Assets/_Proje/Arsiv/`)
 
 ## Açık sorular (geri bildirim bekleniyor)
 - Hikâyenin asıl metni (şimdilik yer tutucu metin var).
