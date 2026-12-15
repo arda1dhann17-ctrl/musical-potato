@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -10,7 +11,8 @@ public class BuildMats
     public Material plaster, plasterDirty, timber, wood, darkWood, roof, roofRed, thatch, stone, darkStone, cobble,
         metal, rust, glass, windowLit, windowStained, cloth, clothWhite, rope, hay, leaves, pine, bark, deadWood,
         gold, leather, food, tallGrass, barnRed, tombstone, moss, soil, paper, candle, lanternLit, water, ash,
-        monsterSkin, monsterBone, monsterTeeth, monsterMouth, monsterEye, monsterCloth, monsterSocket, shopkeeper, skin;
+        monsterSkin, monsterBone, monsterTeeth, monsterMouth, monsterEye, monsterCloth, monsterSocket, shopkeeper, skin,
+        rock, mossStone, needles, foliage;
 
     public BuildMats()
     {
@@ -65,6 +67,140 @@ public class BuildMats
         monsterEye = Make("Canavar Göz", new Color(0.5f, 0.02f, 0.02f), 0.9f, 0f, new Color(0.7f, 0.02f, 0.02f) * 0.8f);
         monsterCloth = Make("Canavar Paçavra", new Color(0.05f, 0.045f, 0.04f), 0.02f);
         monsterSocket = Make("Göz Çukuru", new Color(0.005f, 0.004f, 0.004f), 0.1f);
+
+        ApplyTextures();
+    }
+
+    // ================= DOKULAR (Models/Evler/Doku_*.png; Blender/scripts/dokular.py üretir) =================
+
+    readonly Dictionary<Material, float> tile = new Dictionary<Material, float>();
+    readonly HashSet<Material> woods = new HashSet<Material>(), stones = new HashSet<Material>(),
+                               plasters = new HashSet<Material>(), roofs = new HashSet<Material>();
+
+    /// <summary>Malzemenin dokusu kaç metrede bir tekrar eder.</summary>
+    public float Tile(Material m) => m != null && tile.TryGetValue(m, out float t) ? t : 1f;
+    public bool IsWood(Material m) => woods.Contains(m);
+    public bool IsStone(Material m) => stones.Contains(m);
+    public bool IsPlaster(Material m) => plasters.Contains(m);
+    public bool IsRoof(Material m) => roofs.Contains(m);
+
+    void ApplyTextures()
+    {
+        Skin("Siva", 3.2f, 0.45f, 0.65f, plasters, plaster, plasterDirty);
+        Skin("Ahsap", 1.6f, 1.1f, 0.85f, woods, timber, wood, darkWood, barnRed);
+        Skin("Tas", 2f, 1.2f, 0.75f, stones, stone, darkStone, cobble);
+        Skin("Cati", 2f, 1.2f, 1f, roofs, roof);
+        Skin("Kiremit", 2f, 1.2f, 0.8f, roofs, roofRed);
+        Skin("Saman", 1.2f, 1.2f, 0.85f, null, thatch, hay);
+        Skin("Kumas", 0.5f, 0.7f, 0.85f, null, cloth, clothWhite, rope, shopkeeper);
+        Skin("Kabuk", 1f, 1.2f, 1f, null, bark, deadWood, ash);
+        // Doğa (Models/Harita; Blender/scripts/doga_doku.py üretir)
+        rock = Rocky("Kaya", new Color(0.9f, 0.9f, 0.88f), 2.2f, stone);
+        mossStone = Rocky("Yosunlu Taş", new Color(0.5f, 0.6f, 0.4f), 1.6f, moss);
+        tombstone = Rocky("Mezar Taşı", new Color(0.95f, 0.97f, 0.92f), 1.6f, tombstone);
+        needles = Cutout("Çam Dalı", "Harita/Cam_Dal", new Color(0.24f, 0.28f, 0.25f), pine);
+        foliage = Cutout("Yaprak Dalı", "Harita/Yaprak_Dal", new Color(0.32f, 0.32f, 0.28f), leaves);
+    }
+
+    Material Rocky(string name, Color tint, float meters, Material fallback)
+    {
+        var tex = ModelLibrary.Tex("Harita/Zemin_Kaya");
+        if (tex == null) return fallback;
+        var m = Make(name, tint, 0.08f);
+        m.mainTexture = tex;
+        m.SetTexture("_BumpMap", ModelLibrary.Tex("Harita/Zemin_Kaya_N", true));
+        m.SetFloat("_BumpScale", 1f);
+        m.EnableKeyword("_NORMALMAP");
+        tile[m] = meters;
+        return m;
+    }
+
+    /// <summary>Saydam kenarlı dal dokusu: alfa eşiğin altındaysa çizilmez.</summary>
+    Material Cutout(string name, string rel, Color tint, Material fallback)
+    {
+        var tex = ModelLibrary.Tex(rel);
+        if (tex == null) return fallback;
+        var imp = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(tex));
+        if (!imp.mipMapsPreserveCoverage || imp.wrapMode != TextureWrapMode.Clamp)
+        {
+            imp.mipMapsPreserveCoverage = true; // uzakta dallar incelip kaybolmasın
+            imp.alphaTestReferenceValue = 0.4f;
+            imp.wrapMode = TextureWrapMode.Clamp;
+            imp.SaveAndReimport();
+        }
+        var m = Make(name, tint, 0.03f);
+        m.mainTexture = tex;
+        m.SetFloat("_Mode", 1f);
+        m.SetFloat("_Cutoff", 0.4f);
+        m.SetOverrideTag("RenderType", "TransparentCutout");
+        m.EnableKeyword("_ALPHATEST_ON");
+        m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+        m.enableInstancing = true;
+        return m;
+    }
+
+    /// <summary>Malzemelerin rengini koruyarak doku giydirir (dokuların ortalaması 0.62'dir). tone: yakından fener vurunca bembeyaz olmasın diye koyultma. Doku yoksa düz renk kalır.</summary>
+    void Skin(string tex, float meters, float bump, float tone, HashSet<Material> kind, params Material[] mats)
+    {
+        var t = ModelLibrary.Tex("Evler/Doku_" + tex);
+        var n = ModelLibrary.Tex("Evler/Doku_" + tex + "_N", true);
+        foreach (var m in mats)
+        {
+            if (kind != null) kind.Add(m);
+            tile[m] = meters;
+            m.mainTexture = t;
+            m.SetTexture("_BumpMap", n);
+            if (n != null) { m.EnableKeyword("_NORMALMAP"); m.SetFloat("_BumpScale", bump); }
+            else m.DisableKeyword("_NORMALMAP");
+            if (t != null) { var c = m.color * (tone / 0.62f); m.color = new Color(Mathf.Min(1f, c.r), Mathf.Min(1f, c.g), Mathf.Min(1f, c.b)); }
+            EditorUtility.SetDirty(m);
+        }
+    }
+
+    /// <summary>Blender parçalarındaki malzeme adlarının oyundaki karşılığı.</summary>
+    public Material ByModelName(string n)
+    {
+        switch (n)
+        {
+            case "Ahsap": return wood;
+            case "KoyuAhsap": return darkWood;
+            case "Kalas": return timber;
+            case "Demir": return metal;
+            case "Pas": return rust;
+            case "Cam": return glass;
+            case "Isik": return lanternLit;
+            case "Mum": return candle;
+            case "Karanlik": return monsterSocket;
+            case "Tas": return stone;
+            case "KoyuTas": return darkStone;
+            case "Kiremit": return roofRed;
+            case "Cuval": return cloth;
+            case "BeyazBez": return clothWhite;
+            case "Ip": return rope;
+            case "Yaprak": return leaves;
+            case "Cam_Agac": return pine;
+            case "Toprak": return soil;
+            case "Altin": return gold;
+            case "Yiyecek": return food;
+            case "Kabuk": return bark;
+            case "KuruAgac": return deadWood;
+            case "Saman": return hay;
+            case "Kagit": return paper;
+            case "Deri": return leather;
+            case "Ten": return skin;
+            case "Ceket": return shopkeeper;
+            case "Mezar": return tombstone;
+            case "Yosun": return moss;
+            case "Kul": return ash;
+            case "Su": return water;
+            case "Karga": return monsterSocket;
+            case "Kaya": return rock;
+            case "CamDal": return needles;
+            case "YaprakDal": return foliage;
+        }
+        if (n.StartsWith("M_")) return Painted(n.Substring(2));
+        Debug.LogWarning("korkuOyn: modelde bilinmeyen malzeme: " + n);
+        return stone;
     }
 
     const string SignFolder = "Assets/_Proje/Textures/Tabelalar";
@@ -125,6 +261,40 @@ public class BuildMats
         mat.enableInstancing = true;
         EditorUtility.SetDirty(mat);
         return mat;
+    }
+
+    /// <summary>Blender canavarının dokulu derisi.</summary>
+    public Material MonsterModel()
+    {
+        var tex = ModelLibrary.Tex("Canavar/Canavar_Renk");
+        if (tex == null) { Debug.LogWarning("korkuOyn: canavar dokusu yok, düz renk kullanılıyor."); return monsterSkin; }
+        var mat = Make("Canavar Model", new Color(0.62f, 0.6f, 0.57f), 0.28f);
+        mat.mainTexture = tex;
+        var n = ModelLibrary.Tex("Canavar/Canavar_Normal", true);
+        if (n != null) { mat.SetTexture("_BumpMap", n); mat.SetFloat("_BumpScale", 1.2f); mat.EnableKeyword("_NORMALMAP"); }
+        return mat;
+    }
+
+    /// <summary>Kendi boyanmış dokusu olan modeller (Yaşlı Hüsnü gibi): Dukkan/Ad_Renk.png, Ad_Normal.png.</summary>
+    Material Painted(string name)
+    {
+        foreach (var folder in new[] { "Dukkan/", "Harita/" })
+        {
+            var tex = ModelLibrary.Tex(folder + name + "_Renk");
+            if (tex == null) continue;
+            var mat = Make(name + " Model", new Color(0.5f, 0.48f, 0.46f), 0.12f);
+            mat.mainTexture = tex;
+            // Parlama koyu saç ve kumaşı griye çeviriyor
+            mat.SetFloat("_SpecularHighlights", 0f);
+            mat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            mat.SetFloat("_GlossyReflections", 0f);
+            mat.EnableKeyword("_GLOSSYREFLECTIONS_OFF");
+            var n = ModelLibrary.Tex(folder + name + "_Normal", true);
+            if (n != null) { mat.SetTexture("_BumpMap", n); mat.SetFloat("_BumpScale", 1f); mat.EnableKeyword("_NORMALMAP"); }
+            return mat;
+        }
+        Debug.LogWarning("korkuOyn: boyalı model dokusu yok: " + name);
+        return cloth;
     }
 
     public PropMaterials ForRuntime() => new PropMaterials

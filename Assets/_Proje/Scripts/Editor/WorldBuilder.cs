@@ -88,6 +88,10 @@ public static class WorldBuilder
             BuildMenuCamera(flow);
             BuildLighting(managers.GetComponent<Atmosphere>());
 
+            Progress("Blender modelleri", 0.9f);
+            ModelSkinner.Apply(M, new[] { village, containerRoot }, GameObject.Find("Orman").transform, GameObject.Find("Yaratıklar").transform);
+            ModelSkinner.GrowGrass(terrain);
+
             Progress("Kaydediliyor", 0.95f);
             MarkStatic(village);
             MarkStatic(GameObject.Find("Orman").transform);
@@ -166,13 +170,18 @@ public static class WorldBuilder
             }
         data.SetHeights(0, 0, heights);
 
+        // Dosya önce oluşturulur: yoksa boyanan yol ve orman dokuları kaydedilmiyor
+        string path = Root + "/Generated/Arazi.asset";
+        AssetDatabase.DeleteAsset(path);
+        AssetDatabase.CreateAsset(data, path);
+
         // Zemin dokuları
         var layers = new[]
         {
-            Layer("Çimen", new Color(0.09f, 0.11f, 0.06f), new Color(0.14f, 0.15f, 0.08f), 9f),
-            Layer("Toprak Yol", new Color(0.17f, 0.12f, 0.08f), new Color(0.24f, 0.18f, 0.12f), 5f),
-            Layer("Orman Zemini", new Color(0.07f, 0.06f, 0.04f), new Color(0.12f, 0.1f, 0.06f), 7f),
-            Layer("Kaya", new Color(0.2f, 0.2f, 0.19f), new Color(0.3f, 0.29f, 0.27f), 8f),
+            Layer("Çimen", new Color(0.09f, 0.11f, 0.06f), new Color(0.14f, 0.15f, 0.08f), 9f, "Cimen", 3f),
+            Layer("Toprak Yol", new Color(0.17f, 0.12f, 0.08f), new Color(0.24f, 0.18f, 0.12f), 5f, "Yol", 3.5f),
+            Layer("Orman Zemini", new Color(0.07f, 0.06f, 0.04f), new Color(0.12f, 0.1f, 0.06f), 7f, "Orman", 3.5f),
+            Layer("Kaya", new Color(0.2f, 0.2f, 0.19f), new Color(0.3f, 0.29f, 0.27f), 8f, "Kaya", 5f),
         };
         data.terrainLayers = layers;
         int ar = 256;
@@ -196,10 +205,7 @@ public static class WorldBuilder
                 for (int l = 0; l < w.Length; l++) alpha[iz, ix, l] = w[l] / sum;
             }
         data.SetAlphamaps(0, 0, alpha);
-
-        string path = Root + "/Generated/Arazi.asset";
-        AssetDatabase.DeleteAsset(path);
-        AssetDatabase.CreateAsset(data, path);
+        EditorUtility.SetDirty(data);
 
         var go = Terrain.CreateTerrainGameObject(data);
         go.name = "Arazi";
@@ -210,7 +216,7 @@ public static class WorldBuilder
         terrain.drawInstanced = true;
     }
 
-    static TerrainLayer Layer(string name, Color a, Color b, float tile)
+    static TerrainLayer Layer(string name, Color a, Color b, float tile, string model, float modelTile)
     {
         int size = 256;
         var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = name, wrapMode = TextureWrapMode.Repeat };
@@ -233,6 +239,15 @@ public static class WorldBuilder
         AssetDatabase.CreateAsset(tex, texPath);
 
         var layer = new TerrainLayer { diffuseTexture = tex, tileSize = new Vector2(tile, tile) };
+        // Blender/scripts/doga_doku.py ile üretilen ayrıntılı zemin varsa o kullanılır
+        var ground = ModelLibrary.Tex("Harita/Zemin_" + model);
+        if (ground != null)
+        {
+            layer.diffuseTexture = ground;
+            layer.normalMapTexture = ModelLibrary.Tex("Harita/Zemin_" + model + "_N", true);
+            layer.normalScale = 0.8f;
+            layer.tileSize = new Vector2(modelTile, modelTile);
+        }
         string layerPath = $"{Root}/Generated/Katman_{name}.terrainlayer";
         AssetDatabase.DeleteAsset(layerPath);
         AssetDatabase.CreateAsset(layer, layerPath);
@@ -1253,7 +1268,7 @@ public static class WorldBuilder
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.012f, 0.014f, 0.018f);
         cam.nearClipPlane = 0.05f;
-        cam.farClipPlane = 90f;
+        cam.farClipPlane = 60f; // sis 50 metreden sonrasını zaten örtüyor
         cam.fieldOfView = 68f;
         camGo.AddComponent<AudioListener>();
 
@@ -1291,8 +1306,10 @@ public static class WorldBuilder
         gm.monsterSpawnPoints = spawnPts.ToArray();
 
         var m1 = MonsterBuilder.Build(OnTerrain(new Vector3(72f, 0, 62f)), mm);
+        ModelLibrary.ApplyMonster(m1, M);
         m1.transform.SetParent(parent, true);
         var m2 = MonsterBuilder.Build(OnTerrain(new Vector3(-82f, 0, -72f)), mm);
+        ModelLibrary.ApplyMonster(m2, M);
         m2.transform.SetParent(parent, true);
         m2.name = "Canavar 2";
         gm.monsterTemplate = m1;
@@ -1304,7 +1321,7 @@ public static class WorldBuilder
         var cam = camGo.AddComponent<Camera>();
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.012f, 0.014f, 0.018f);
-        cam.farClipPlane = 90f;
+        cam.farClipPlane = 60f; // sis 50 metreden sonrasını zaten örtüyor
         cam.fieldOfView = 55f;
         cam.depth = 1;
         flow.menuCamera = cam;
@@ -1358,10 +1375,12 @@ public static class WorldBuilder
     /// <summary>Hareket etmeyen nesneleri statik işaretler: Unity onları birleştirip daha hızlı çizer.</summary>
     static void MarkStatic(Transform t)
     {
+        if (t.name == ModelSkinner.NatureName) return; // ağaçlar tek ağdan çoğaltılarak çizilir
         // Hareket eden şeyler (dönen kapılar, köylüler) birleştirilmemeli, yoksa yerinde donar
         if (t.GetComponent<Spinner>() || t.GetComponent<Sway>() || t.GetComponent<Pickup>() || t.GetComponent<Door>() || t.GetComponent<Npc>()) return;
         // Dile göre dokusu değişen tabelalar birleştirilmesin
-        var flags = t.GetComponent<LocalizedSign>() != null ? StaticEditorFlags.OccludeeStatic
+        // Birleşik ağlar zaten birleştirildi: yeniden kopyalanıp oyunu büyütmesinler
+        var flags = t.GetComponent<LocalizedSign>() != null || t.name == ModelSkinner.MeshName ? StaticEditorFlags.OccludeeStatic
                   : StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic;
         GameObjectUtility.SetStaticEditorFlags(t.gameObject, flags);
         foreach (Transform c in t) MarkStatic(c);
