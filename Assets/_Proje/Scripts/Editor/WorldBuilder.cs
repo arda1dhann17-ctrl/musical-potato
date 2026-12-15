@@ -374,8 +374,6 @@ public static class WorldBuilder
                 porch = Random.value < 0.35f,
             };
             o.annex = o.width < 6.2f && Random.value < 0.4f;
-            o.backDoor = Random.value < 0.5f;
-            o.backDoorX = o.width * 0.11f;
             o.lit = lit < 3 && rad < 26f && Random.value < 0.5f;
             if (o.lit) lit++;
             o.abandoned = !o.lit && Random.value < 0.75f;
@@ -609,8 +607,6 @@ public static class WorldBuilder
     {
         o.enterable = true;
         o.abandoned = true;
-        o.backDoor = true;            // her olaylı evin arkasında kaçış kapısı var
-        o.backDoorX = o.width * 0.11f;
         float size = Mathf.Max(o.width, o.depth) * 0.6f + (o.annex ? 1.5f : 0f) + 1.5f;
         var p = FindHouseSpot(angles, rMin, rMax, size);
         var t = PropFactory.House(village, name, OnTerrainMin(p, size * 0.8f), FaceCenter(p), o);

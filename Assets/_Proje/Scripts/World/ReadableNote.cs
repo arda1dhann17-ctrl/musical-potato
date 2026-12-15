@@ -19,7 +19,7 @@ public class ReadableNote : MonoBehaviour, IInteractable
         "Dedenin defterinden yırtılmış bir köşe: \"...yedi sayfa, yedi ev...\"",
         "Çocuklar yine o şarkıyı söylüyor: \"Kara çam, kara çam, kimi aldın bu akşam...\"",
         "Ahırdan hayvan sesleri geliyor. Ama ahırda bir tane bile hayvan kalmadı.",
-        "Evden çıkmadan önce kapıyı dinle. Ayak sesi varsa bekle ya da arka kapıyı kullan.",
+        "Evden çıkmadan önce kapıyı dinle. Ayak sesi varsa biraz bekle.",
     };
     static readonly string[] En =
     {
@@ -35,7 +35,7 @@ public class ReadableNote : MonoBehaviour, IInteractable
         "A torn corner from grandfather's notebook: \"...seven pages, seven houses...\"",
         "The children are singing that song again: \"Black pine, black pine, whom did you take tonight...\"",
         "Animal noises come from the barn. But there isn't a single animal left in it.",
-        "Before leaving a house, listen at the door. If you hear footsteps, wait or use the back door.",
+        "Before leaving a house, listen at the door. If you hear footsteps, wait a little.",
     };
 
     public static int Count => Tr.Length;

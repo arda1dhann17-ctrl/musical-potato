@@ -343,8 +343,8 @@ public class PlayerController : MonoBehaviour
             {
                 outsideWarnTimer = 25f;
                 AudioManager.PlayAt("canavar_adim", m.transform.position, 0.9f, 30f, 0.85f);
-                GameHUD.Toast(Loc.T("Dışarıda ağır ayak sesleri... Bir süre bekle ya da başka kapıdan çık.",
-                                    "Heavy footsteps outside... Wait a while or leave through another door."), 5f);
+                GameHUD.Toast(Loc.T("Dışarıda ağır ayak sesleri... Biraz bekle, sonra çık.",
+                                    "Heavy footsteps outside... Wait a little, then go out."), 5f);
                 break;
             }
         }
