@@ -73,7 +73,7 @@ public class Container : MonoBehaviour, IInteractable
             if (opening)
             {
                 int done = Mathf.RoundToInt((1f - openTimer / openTotal) * 10f);
-                return Loc.T("Açılıyor  ", "Opening  ") + new string('■', done) + new string('□', 10 - done);
+                return Loc.T("Açılıyor  ", "Opening  ") + "[" + new string('=', done) + new string('-', 10 - done) + "]";
             }
             if (kind == ContainerKind.KilitliSandik && !unlocked)
                 return Loc.T($"[E] {DisplayName}  (anahtar ya da maymuncuk gerekir)", $"[E] {DisplayName}  (needs a key or a lockpick)");

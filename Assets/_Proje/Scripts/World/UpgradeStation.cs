@@ -104,7 +104,7 @@ public class UpgradeStation : MonoBehaviour, IInteractable
         }
 
         if (progressed) AudioManager.Play2D("cekic", 0.5f, 1.2f);
-        GameHUD.Show(Loc.T($"{DisplayName}: hâlâ eksik → {missing}", $"{DisplayName}: still missing → {missing}"), 3.5f);
+        GameHUD.Show(Loc.T($"{DisplayName}: hâlâ eksik: {missing}", $"{DisplayName}: still missing: {missing}"), 3.5f);
     }
 
     void Complete(bool announce)

@@ -133,10 +133,18 @@ public class GameHUD : MonoBehaviour
     {
         float x = 30 * s, y = 26 * s;
         // Canlar
-        var heart = new GUIStyle(UI.Label) { fontSize = (int)(40 * s) };
-        string hearts = "";
-        for (int i = 0; i < gm.maxHealth; i++) hearts += i < gm.Health ? "<color=#b81414>♥</color>" : "<color=#2a2222>♥</color>";
-        UI.Shadowed(new Rect(x, y - 8 * s, 400 * s, 50 * s), hearts, heart, 2f);
+        // Kalpler doku olarak çizilir: tarayıcı (WebGL) yazı tipinde ♥ işareti yok.
+        float hs = 34 * s;
+        var old = GUI.color;
+        for (int i = 0; i < gm.maxHealth; i++)
+        {
+            var hr = new Rect(x + i * (hs + 6 * s), y - 2 * s, hs, hs);
+            GUI.color = new Color(0f, 0f, 0f, 0.7f);
+            GUI.DrawTexture(new Rect(hr.x + 2f, hr.y + 2f, hr.width, hr.height), UI.Heart);
+            GUI.color = i < gm.Health ? new Color(0.72f, 0.08f, 0.08f) : new Color(0.17f, 0.13f, 0.13f);
+            GUI.DrawTexture(hr, UI.Heart);
+        }
+        GUI.color = old;
         y += 50 * s;
 
         UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"<color=#e0b84a>{Loc.T("Akçe", "Coins")}</color>  <b>{gm.Coins}</b>", UI.Label, 2f);
@@ -233,12 +241,12 @@ public class GameHUD : MonoBehaviour
             {
                 next = null;
                 float d = Vector3.Distance(st.transform.position, player.transform.position);
-                return $"<color=#e0b84a>{g}:</color> {Loc.T($"{st.DisplayName} onar", $"Repair: {st.DisplayName}")} → {Loc.T($"{cur.Title} açılır", $"{cur.Title} opens")}\n"
+                return $"<color=#e0b84a>{g}:</color> {Loc.T($"{st.DisplayName} onar", $"Repair: {st.DisplayName}")} » {Loc.T($"{cur.Title} açılır", $"{cur.Title} opens")}\n"
                      + $"({Direction(st.transform.position)}, {Mathf.RoundToInt(d)} m)  <size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(st)}</size>";
             }
             float hd = Vector3.Distance(cur.transform.position, player.transform.position);
             next = null;
-            return $"<color=#e0b84a>{g}:</color> {Loc.T($"{cur.Title} — içeri gir ve sırrını çöz", $"{cur.Title} — go inside and solve it")}\n({Direction(cur.transform.position)}, {Mathf.RoundToInt(hd)} m)";
+            return $"<color=#e0b84a>{g}:</color> {Loc.T($"{cur.Title}: içeri gir ve sırrını çöz", $"{cur.Title}: go inside and solve it")}\n({Direction(cur.transform.position)}, {Mathf.RoundToInt(hd)} m)";
         }
         // Bütün evler bitti: kalan onarımlar (değirmen), sonra konak
         foreach (var st in UpgradeStation.All)
@@ -246,7 +254,7 @@ public class GameHUD : MonoBehaviour
             {
                 next = null;
                 float d = Vector3.Distance(st.transform.position, player.transform.position);
-                return $"<color=#e0b84a>{g}:</color> {Loc.T($"{st.DisplayName} onar → dedenin konağı açılır", $"Repair: {st.DisplayName} → grandfather's mansion opens")}\n"
+                return $"<color=#e0b84a>{g}:</color> {Loc.T($"{st.DisplayName} onar » dedenin konağı açılır", $"Repair: {st.DisplayName} » grandfather's mansion opens")}\n"
                      + $"({Direction(st.transform.position)}, {Mathf.RoundToInt(d)} m)  <size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(st)}</size>";
             }
         return null;
