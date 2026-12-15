@@ -73,7 +73,9 @@ public class ShopUI : MonoBehaviour
             bool lockedByHouses = gm.SolvedHouses < info.housesRequired;
             string label = lockedByHouses ? Loc.T($"{info.housesRequired} EV GEREK", $"NEED {info.housesRequired} HOUSES")
                          : !can && info.tool && gm.HasItem(items[i]) ? Loc.T("VAR", "OWNED") : !can && info.permanent && gm.StrongFlashlight ? Loc.T("VAR", "OWNED") : Loc.T("SATIN AL", "BUY");
-            if (UI.Btn(new Rect(row.xMax - 220 * s, row.y + 16 * s, 200 * s, 54 * s), label, UI.ButtonSmall, can))
+            // Kilitli yazısı uzun; düğmeye sığsın diye küçük yazıyla göster.
+            var btnStyle = lockedByHouses ? new GUIStyle(UI.ButtonSmall) { fontSize = (int)(19 * s), wordWrap = true } : UI.ButtonSmall;
+            if (UI.Btn(new Rect(row.xMax - 220 * s, row.y + 16 * s, 200 * s, 54 * s), label, btnStyle, can))
             {
                 gm.Buy(items[i]);
                 AudioManager.Play2D("para", 0.7f, 0.9f);
