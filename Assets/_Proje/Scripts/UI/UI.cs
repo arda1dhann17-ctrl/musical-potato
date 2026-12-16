@@ -16,6 +16,7 @@ public static class UI
     public static Texture2D White => Texture2D.whiteTexture;
     public static Texture2D Vignette { get; private set; }
     public static Texture2D Grain { get; private set; }
+    public static Texture2D Heart { get; private set; }
 
     static int builtForHeight = -1;
 
@@ -59,6 +60,7 @@ public static class UI
 
         if (Vignette == null) Vignette = MakeVignette(256);
         if (Grain == null) Grain = MakeGrain(256);
+        if (Heart == null) Heart = MakeHeart(64);
     }
 
     static GUIStyle MakeButton(int size, TextAnchor align)
@@ -92,6 +94,28 @@ public static class UI
                 float dx = (x + 0.5f) / size * 2f - 1f, dy = (y + 0.5f) / size * 2f - 1f;
                 float r = Mathf.Sqrt(dx * dx + dy * dy);
                 t.SetPixel(x, y, new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1.35f, r))));
+            }
+        t.Apply();
+        return t;
+    }
+
+    // Beyaz kalp şekli (rengi GUI.color ile verilir). 4x4 örnekle yumuşak kenar.
+    static Texture2D MakeHeart(int size)
+    {
+        var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int inside = 0;
+                for (int sy = 0; sy < 4; sy++)
+                    for (int sx = 0; sx < 4; sx++)
+                    {
+                        float px = ((x + (sx + 0.5f) / 4f) / size * 2f - 1f) * 1.3f;
+                        float py = ((y + (sy + 0.5f) / 4f) / size * 2f - 1f) * 1.3f + 0.1f;
+                        float a = px * px + py * py - 1f;
+                        if (a * a * a - px * px * py * py * py <= 0f) inside++;
+                    }
+                t.SetPixel(x, y, new Color(1f, 1f, 1f, inside / 16f));
             }
         t.Apply();
         return t;

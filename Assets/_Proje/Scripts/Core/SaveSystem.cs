@@ -42,12 +42,13 @@ public class SaveData
     public string savedAt;
     public float playTime;
 
-    public int supplies;
+    public int supplies;   // eski sürüm (erzak kaldırıldı), sadece eski kayıtlar okunabilsin diye duruyor
     public int coins;
     public int health;
     public float battery;
     public bool strongFlashlight;
     public List<ItemStack> items = new List<ItemStack>();
+    public List<int> letters = new List<int>();             // Bulunan mektup sayfaları
 
     public Vector3 playerPosition;
     public float playerRotationY;

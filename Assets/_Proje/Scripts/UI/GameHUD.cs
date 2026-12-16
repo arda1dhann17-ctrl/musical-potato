@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Oyun içi ekran bilgileri: can, erzak, akçe, pil, pusula, görev, eşya çubuğu, mesajlar.</summary>
+/// <summary>Oyun içi ekran bilgileri: can, akçe, pil, pusula, görev, eşya çubuğu, mesajlar.</summary>
 public class GameHUD : MonoBehaviour
 {
     static GameHUD instance;
@@ -22,10 +22,10 @@ public class GameHUD : MonoBehaviour
         instance.messageUntil = Time.unscaledTime + seconds;
     }
 
-    public static void Toast(string text)
+    public static void Toast(string text, float seconds = 2.2f)
     {
         if (instance == null) return;
-        instance.toasts.Add((text, Time.unscaledTime + 2.2f));
+        instance.toasts.Add((text, Time.unscaledTime + seconds));
         if (instance.toasts.Count > 4) instance.toasts.RemoveAt(0);
     }
 
@@ -44,6 +44,18 @@ public class GameHUD : MonoBehaviour
                                  : new[] { "kuzey", "kuzeydoğu", "doğu", "güneydoğu", "güney", "güneybatı", "batı", "kuzeybatı" };
         int i = Mathf.RoundToInt(((ang + 360f) % 360f) / 45f) % 8;
         return names[i];
+    }
+
+    /// <summary>Cinli evde dedektörün göstergesi: doğru yere yaklaştıkça dolar ve kızarır.</summary>
+    static void DrawDetector(float s, float w, float h)
+    {
+        float v = HauntedHouse.DetectorReading;
+        if (v < 0f) return;
+        float bw = 260 * s, bh = 16 * s, x = w / 2 - bw / 2, y = h - 250 * s;
+        UI.Fill(new Rect(x - 3 * s, y - 3 * s, bw + 6 * s, bh + 6 * s), new Color(0, 0, 0, 0.6f));
+        float pulse = 0.75f + Mathf.Sin(Time.time * (4f + v * 20f)) * 0.25f;
+        UI.Fill(new Rect(x, y, bw * Mathf.Max(0.04f, v), bh), Color.Lerp(new Color(0.3f, 0.8f, 0.9f), new Color(1f, 0.25f, 0.2f), v) * pulse);
+        UI.Shadowed(new Rect(0, y - 30 * s, w, 28 * s), Loc.T("DEDEKTÖR", "DETECTOR"), UI.LabelCenter, 2f);
     }
 
     void OnGUI()
@@ -68,6 +80,7 @@ public class GameHUD : MonoBehaviour
         DrawCompass(player, s, w);
         DrawObjective(gm, player, s, w);
         DrawHotbar(gm, player, s, w, h);
+        DrawDetector(s, w, h);
 
         // Çimenlikte saklanma
         if (player.InTallGrass)
@@ -112,7 +125,7 @@ public class GameHUD : MonoBehaviour
             UI.Panel(r);
             GUI.Label(new Rect(r.x + 20 * s, r.y + 12 * s, r.width - 40 * s, r.height - 20 * s), touch
                 ? Loc.T("<b>KONTROLLER</b>\nSol alt: parmakla yürü\nSağda kaydır: etrafa bak\nETKİLEŞ: al / onar · FENER\nEŞYA: seç · KULLAN · II: duraklat", "<b>CONTROLS</b>\nBottom left: drag to walk\nSwipe right side: look around\nACT: take / repair · LIGHT\nITEM: select · USE · II: pause")
-                : Loc.T("<b>KONTROLLER</b>\nWASD yürü · Shift koş · C çömel (çimenlikte saklanır)\nE etkileşim · F fener\n1-9 / tekerlek eşya seç · Q kullan\nEsc duraklat", "<b>CONTROLS</b>\nWASD walk · Shift run · C crouch (hide in tall grass)\nE interact · F flashlight\n1-9 / wheel select item · Q use\nEsc pause"), UI.LabelSmall);
+                : Loc.T("<b>KONTROLLER</b>\nWASD yürü · Shift koş · C çömel (çimenlikte saklanır)\nE etkileşim · F fener · J defter\n1-9 / tekerlek eşya seç · Q kullan\nEsc duraklat", "<b>CONTROLS</b>\nWASD walk · Shift run · C crouch (hide in tall grass)\nE interact · F flashlight · J journal\n1-9 / wheel select item · Q use\nEsc pause"), UI.LabelSmall);
         }
     }
 
@@ -120,22 +133,33 @@ public class GameHUD : MonoBehaviour
     {
         float x = 30 * s, y = 26 * s;
         // Canlar
-        var heart = new GUIStyle(UI.Label) { fontSize = (int)(40 * s) };
-        string hearts = "";
-        for (int i = 0; i < gm.maxHealth; i++) hearts += i < gm.Health ? "<color=#b81414>♥</color>" : "<color=#2a2222>♥</color>";
-        UI.Shadowed(new Rect(x, y - 8 * s, 400 * s, 50 * s), hearts, heart, 2f);
+        // Kalpler doku olarak çizilir: tarayıcı (WebGL) yazı tipinde ♥ işareti yok.
+        float hs = 34 * s;
+        var old = GUI.color;
+        for (int i = 0; i < gm.maxHealth; i++)
+        {
+            var hr = new Rect(x + i * (hs + 6 * s), y - 2 * s, hs, hs);
+            GUI.color = new Color(0f, 0f, 0f, 0.7f);
+            GUI.DrawTexture(new Rect(hr.x + 2f, hr.y + 2f, hr.width, hr.height), UI.Heart);
+            GUI.color = i < gm.Health ? new Color(0.72f, 0.08f, 0.08f) : new Color(0.17f, 0.13f, 0.13f);
+            GUI.DrawTexture(hr, UI.Heart);
+        }
+        GUI.color = old;
         y += 50 * s;
 
-        UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"{Loc.T("Erzak", "Supplies")}  <b>{gm.Supplies}</b>", UI.Label, 2f);
-        y += 40 * s;
         UI.Shadowed(new Rect(x, y, 400 * s, 36 * s), $"<color=#e0b84a>{Loc.T("Akçe", "Coins")}</color>  <b>{gm.Coins}</b>", UI.Label, 2f);
         y += 44 * s;
 
         // Pil
         float b = gm.Battery / 100f;
         var bc = Color.Lerp(new Color(0.8f, 0.15f, 0.1f), new Color(0.75f, 0.7f, 0.35f), b * 2f);
-        GUI.Label(new Rect(x, y - 6 * s, 140 * s, 30 * s), player.FlashlightOn ? Loc.T("Fener", "Light") : Loc.T("Fener (kapalı)", "Light (off)"), UI.LabelSmall);
+        string lightLabel = !player.FlashlightOn ? Loc.T("Fener (kapalı)", "Light (off)")
+                          : player.WeakLight ? Loc.T("Fener (zayıf)", "Light (weak)")
+                          : Loc.T("Fener", "Light");
+        GUI.Label(new Rect(x, y - 6 * s, 140 * s, 30 * s), lightLabel, UI.LabelSmall);
         UI.Bar(new Rect(x + 150 * s, y, 180 * s, 16 * s), b, bc);
+        if (player.Charging)
+            GUI.Label(new Rect(x + 340 * s, y - 6 * s, 200 * s, 30 * s), $"<color=#e0c46a>{Loc.T("şarj oluyor", "charging")} ({Mathf.RoundToInt(gm.safeChargeCap)}%)</color>", UI.LabelSmall);
         y += 28 * s;
 
         if (player.Stamina01 < 0.999f)
@@ -176,14 +200,69 @@ public class GameHUD : MonoBehaviour
             if (d < best) { best = d; next = st; }
         }
         string text = $"<b>{Loc.T("KÖYÜ ONAR", "REPAIR THE VILLAGE")}  {gm.CompletedUpgrades}/{gm.TotalUpgrades}</b>";
-        if (next != null)
+        if (gm.TotalHouses > 0) text += $"   <b>{Loc.T("EVLER", "HOUSES")}  {gm.SolvedHouses}/{gm.TotalHouses}</b>";
+        text += $"   <b>{Loc.T("SAYFALAR", "PAGES")}  {gm.LetterCount}/{Letters.Count}</b>";
+        // Görev zinciri: sıradaki ev ve açılması için gereken onarım
+        string quest = QuestLine(gm, player, s, ref next);
+        var mansion = MansionFinal.Instance;
+        if (MansionFinal.SiegeRemaining >= 0f)
+        {
+            // Final: gün doğana kalan süre, ekranın üst ortasında büyük
+            float r = Mathf.Max(0f, MansionFinal.SiegeRemaining);
+            var big = new GUIStyle(UI.LabelCenter) { fontSize = (int)(40 * s), fontStyle = FontStyle.Bold };
+            big.normal.textColor = Color.Lerp(new Color(1f, 0.8f, 0.5f), new Color(1f, 0.35f, 0.25f), Mathf.PingPong(Time.time, 1f) * 0.5f);
+            UI.Shadowed(new Rect(0, 60 * s, w, 60 * s), Loc.T("GÜN DOĞANA KADAR DAYAN", "SURVIVE UNTIL DAWN") + $"  {(int)r / 60}:{(int)r % 60:00}", big, 3f);
+            next = null;
+        }
+        else if (mansion != null && quest == null && gm.LetterCount >= Letters.Count)
+        {
+            float md = Vector3.Distance(mansion.transform.position, player.transform.position);
+            text += $"\n{Loc.T("Dedenin konağına git", "Go to grandfather's mansion")} ({Direction(mansion.transform.position)}, {Mathf.RoundToInt(md)} m)";
+            next = null;
+        }
+        if (quest != null) text += "\n" + quest;
+        else if (next != null)
             text += $"\n{Loc.T("En yakın", "Nearest")}: {next.DisplayName} ({Direction(next.transform.position)}, {Mathf.RoundToInt(best)} m)\n<size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(next)}</size>";
-        UI.Shadowed(new Rect(w - 640 * s, 24 * s, 610 * s, 140 * s), text, UI.LabelRight, 2f);
+        UI.Shadowed(new Rect(w - 700 * s, 24 * s, 670 * s, 170 * s), text, UI.LabelRight, 2f);
+    }
+
+    /// <summary>Sıradaki görev yazısı. Görev bir onarımsa "next" o onarım olur (gerekenler altta yazar).</summary>
+    static string QuestLine(GameManager gm, PlayerController player, float s, ref UpgradeStation next)
+    {
+        if (MansionFinal.SiegeRemaining >= 0f) return null;
+        HouseEvent cur = null;
+        foreach (var h in HouseEvent.All)
+            if (!h.Solved && h.questOrder > 0 && (cur == null || h.questOrder < cur.questOrder)) cur = h;
+        string g = Loc.T("GÖREV", "QUEST");
+        if (cur != null)
+        {
+            var st = cur.RequiredStation;
+            if (st != null && !st.Done)
+            {
+                next = null;
+                float d = Vector3.Distance(st.transform.position, player.transform.position);
+                return $"<color=#e0b84a>{g}:</color> {Loc.T($"{st.DisplayName} onar", $"Repair: {st.DisplayName}")} » {Loc.T($"{cur.Title} açılır", $"{cur.Title} opens")}\n"
+                     + $"({Direction(st.transform.position)}, {Mathf.RoundToInt(d)} m)  <size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(st)}</size>";
+            }
+            float hd = Vector3.Distance(cur.transform.position, player.transform.position);
+            next = null;
+            return $"<color=#e0b84a>{g}:</color> {Loc.T($"{cur.Title}: içeri gir ve sırrını çöz", $"{cur.Title}: go inside and solve it")}\n({Direction(cur.transform.position)}, {Mathf.RoundToInt(hd)} m)";
+        }
+        // Bütün evler bitti: kalan onarımlar (değirmen), sonra konak
+        foreach (var st in UpgradeStation.All)
+            if (!st.Done)
+            {
+                next = null;
+                float d = Vector3.Distance(st.transform.position, player.transform.position);
+                return $"<color=#e0b84a>{g}:</color> {Loc.T($"{st.DisplayName} onar » dedenin konağı açılır", $"Repair: {st.DisplayName} » grandfather's mansion opens")}\n"
+                     + $"({Direction(st.transform.position)}, {Mathf.RoundToInt(d)} m)  <size={(int)(18 * s)}>{Loc.T("Gerekli", "Needs")}: {NeedText(st)}</size>";
+            }
+        return null;
     }
 
     static string NeedText(UpgradeStation st)
     {
-        var parts = new List<string> { $"{st.requiredSupplies} {Loc.T("erzak", "supplies")}" };
+        var parts = new List<string>();
         foreach (var r in st.requiredItems) parts.Add($"{r.count} {ItemDB.Get(r.item).name.ToLower()}");
         foreach (var t in st.requiredTools) parts.Add(ItemDB.Get(t).name.ToLower());
         return string.Join(", ", parts);
@@ -193,7 +272,8 @@ public class GameHUD : MonoBehaviour
     {
         var owned = gm.OwnedItems();
         if (owned.Count == 0) return;
-        float slot = 74 * s, gap = 8 * s;
+        float gap = 8 * s;
+        float slot = Mathf.Min(74 * s, (w - 40 * s) / owned.Count - gap); // çok eşya varsa kutular küçülür
         float total = owned.Count * slot + (owned.Count - 1) * gap;
         float x = (w - total) / 2f, y = h - slot - 30 * s;
         var big = new GUIStyle(UI.LabelCenter) { fontSize = (int)(24 * s), fontStyle = FontStyle.Bold };

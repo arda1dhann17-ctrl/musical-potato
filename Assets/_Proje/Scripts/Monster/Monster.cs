@@ -88,7 +88,7 @@ public class Monster : MonoBehaviour
 
         bool resistant = GameManager.Instance != null && GameManager.Instance.MonstersLightResistant;
         bool lit = hunting && player.IsLighting(Chest);
-        bool scaredByLight = lit && !resistant;
+        bool scaredByLight = lit && !resistant && player.LightScares; // zayıf (pili bitmiş) fener korkutmaz
         bool hidden = hunting && player.HiddenInGrass;
         bool canSee = hunting && !hidden && dist < (player.FlashlightOn ? sightRangeLit : sightRangeDark) && HasLineOfSight();
         bool watched = hunting && dist < 32f && player.IsLookingAt(Chest) && HasLineOfSight();
@@ -260,22 +260,66 @@ public class Monster : MonoBehaviour
         }
 
         Vector3 next = transform.position + dir * speed * Time.deltaTime;
+        // Kovalamıyorsa evlere girmez (içeride burun buruna gelmeyelim)
+        if (state != State.Chase && HouseVolume.At(next, 0.3f) != null && HouseVolume.At(transform.position) == null)
+        {
+            if (state == State.Investigate) { SetState(State.Roam); }
+            PickRoamTarget();
+            return;
+        }
         if (SafeZone.At(next) != null)
         {
             if (state == State.Chase || state == State.Stalk) RetreatFar();
             else PickRoamTarget();
             return;
         }
-        transform.position = Shapes.OnGround(next);
+        transform.position = GroundAt(next);
         transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 6f);
     }
 
     bool Blocked(Vector3 dir)
     {
-        if (!Physics.SphereCast(Chest, 0.45f, dir, out var hit, 1.6f, ~0, QueryTriggerInteraction.Ignore)) return false;
+        if (!Physics.SphereCast(Chest, 0.4f, dir, out var hit, 1.6f, ~0, QueryTriggerInteraction.Ignore)) return false;
         if (hit.collider is TerrainCollider) return false;
         if (hit.collider.GetComponentInParent<PlayerController>() != null) return false;
+        // Oyuncunun peşindeyken kapalı kapıya yüklenir ve sonunda kırıp açar
+        var door = hit.collider.GetComponentInParent<Door>();
+        if (door != null && (state == State.Chase || state == State.Stalk || state == State.Investigate)
+            && Vector3.Distance(player.transform.position, transform.position) < 25f)
+            door.MonsterPush(Time.deltaTime);
         return true;
+    }
+
+    /// <summary>Yerin yüksekliği: arazi ya da ev zemini gibi üstüne basılabilen yüzey (evlere girebilsin diye).</summary>
+    static Vector3 GroundAt(Vector3 p)
+    {
+        var g = Shapes.OnGround(p);
+        if (Physics.Raycast(new Vector3(p.x, Mathf.Max(p.y, g.y) + 1.2f, p.z), Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore)
+            && hit.collider.GetComponentInParent<PlayerController>() == null && hit.point.y > g.y)
+            return new Vector3(p.x, hit.point.y, p.z);
+        return g;
+    }
+
+    /// <summary>Bir ev olayı canavarı belirli bir yere çağırır; oradan oyuncuyu aramaya başlar.</summary>
+    public void Summon(Vector3 at, Vector3 searchAround)
+    {
+        transform.position = GroundAt(at);
+        cooldown = 0f;
+        Investigate(searchAround);
+    }
+
+    /// <summary>
+    /// Oyuncu bir evden çıktı: kovalamayan ve kapıya yakın canavarlar uzaklaşır,
+    /// birkaç saniye de kovalamaya başlamazlar. Her çıkış çaresiz bir ölüm olmasın.
+    /// </summary>
+    public static void PlayerLeftHouse(Vector3 at)
+    {
+        foreach (var m in All)
+        {
+            m.cooldown = Mathf.Max(m.cooldown, 4f);
+            if (m.state == State.Chase) continue;
+            if (Vector3.Distance(m.transform.position, at) < 18f) { m.TeleportFar(); m.SetState(State.Roam); m.PickRoamTarget(); }
+        }
     }
 
     bool ArrivedAt(Vector3 p) => Flat(p - transform.position).magnitude < 1.5f;
@@ -296,6 +340,8 @@ public class Monster : MonoBehaviour
         }
         if (c.magnitude > roamRadius) c = c.normalized * roamRadius;
         if (SafeZone.At(c, 2f) != null) c += (c - SafeZone.At(c, 2f).transform.position).normalized * 15f;
+        var hv = HouseVolume.At(c, 3f);
+        if (hv != null) c += (c - hv.transform.position).normalized * 10f;
         target = c;
         stateTimer = 0f;
     }

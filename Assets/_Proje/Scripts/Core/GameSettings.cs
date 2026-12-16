@@ -57,6 +57,11 @@ public static class GameSettings
         {
             QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, 6);
             QualitySettings.shadowDistance = 45f;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Tarayıcı daha yavaş: ışık ve gölge biraz daha az
+            QualitySettings.pixelLightCount = 4;
+            QualitySettings.shadowDistance = 30f;
+#endif
         }
     }
 

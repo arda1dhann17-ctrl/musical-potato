@@ -1,10 +1,10 @@
 using UnityEngine;
 
-/// <summary>Dükkân penceresi: eşya satın alma ve erzak satma.</summary>
+/// <summary>Dükkân penceresi: eşya satın alma ve yiyecek satma.</summary>
 public class ShopUI : MonoBehaviour
 {
-    [Tooltip("1 erzak kaç akçeye satılır.")]
-    public int supplySellPrice = 2;
+    [Tooltip("1 yiyecek kaç akçeye satılır.")]
+    public int foodSellPrice = 2;
 
     Vector2 scroll;
     string lastMessage;
@@ -42,7 +42,7 @@ public class ShopUI : MonoBehaviour
         string keeper = GameFlow.Instance.CurrentShop != null ? GameFlow.Instance.CurrentShop.shopkeeperName : "Hüsnü";
         GUI.Label(new Rect(x, y, cw, 60 * s), Loc.T(keeper.ToUpper() + "'NÜN DÜKKÂNI", "OLD HÜSNÜ'S SHOP"), UI.Header);
         GUI.Label(new Rect(x, y + 58 * s, cw, 36 * s), (Loc.En ? GreetingsEn : Greetings)[greeting], UI.Subtitle);
-        GUI.Label(new Rect(x, y + 8 * s, cw, 50 * s), $"<color=#e0b84a>{Loc.T("Akçe", "Coins")}: <b>{gm.Coins}</b></color>     {Loc.T("Erzak", "Supplies")}: <b>{gm.Supplies}</b>", UI.LabelRight);
+        GUI.Label(new Rect(x, y + 8 * s, cw, 50 * s), $"<color=#e0b84a>{Loc.T("Akçe", "Coins")}: <b>{gm.Coins}</b></color>", UI.LabelRight);
         y += 110 * s;
 
         float listH = area.yMax - y - 110 * s;
@@ -70,8 +70,12 @@ public class ShopUI : MonoBehaviour
 
             GUI.Label(new Rect(row.xMax - 410 * s, row.y + 22 * s, 170 * s, 40 * s), $"<color=#e0b84a>{info.price} {Loc.T("akçe", "coins")}</color>", UI.LabelRight);
             bool can = gm.CanBuy(items[i]);
-            string label = !can && info.tool && gm.HasItem(items[i]) ? Loc.T("VAR", "OWNED") : !can && info.permanent && gm.StrongFlashlight ? Loc.T("VAR", "OWNED") : Loc.T("SATIN AL", "BUY");
-            if (UI.Btn(new Rect(row.xMax - 220 * s, row.y + 16 * s, 200 * s, 54 * s), label, UI.ButtonSmall, can))
+            bool lockedByHouses = gm.SolvedHouses < info.housesRequired;
+            string label = lockedByHouses ? Loc.T($"{info.housesRequired} EV GEREK", $"NEED {info.housesRequired} HOUSES")
+                         : !can && info.tool && gm.HasItem(items[i]) ? Loc.T("VAR", "OWNED") : !can && info.permanent && gm.StrongFlashlight ? Loc.T("VAR", "OWNED") : Loc.T("SATIN AL", "BUY");
+            // Kilitli yazısı uzun; düğmeye sığsın diye küçük yazıyla göster.
+            var btnStyle = lockedByHouses ? new GUIStyle(UI.ButtonSmall) { fontSize = (int)(19 * s), wordWrap = true } : UI.ButtonSmall;
+            if (UI.Btn(new Rect(row.xMax - 220 * s, row.y + 16 * s, 200 * s, 54 * s), label, btnStyle, can))
             {
                 gm.Buy(items[i]);
                 AudioManager.Play2D("para", 0.7f, 0.9f);
@@ -81,12 +85,12 @@ public class ShopUI : MonoBehaviour
         GUI.EndScrollView();
 
         float by = area.yMax - 86 * s;
-        if (UI.Btn(new Rect(x, by, 360 * s, 58 * s), Loc.T($"1 ERZAK SAT (+{supplySellPrice})", $"SELL 1 SUPPLY (+{supplySellPrice})"), UI.ButtonSmall, gm.Supplies > 0))
+        if (UI.Btn(new Rect(x, by, 360 * s, 58 * s), Loc.T($"1 YİYECEK SAT (+{foodSellPrice})", $"SELL 1 FOOD (+{foodSellPrice})"), UI.ButtonSmall, gm.HasItem(ItemType.Yiyecek)))
         {
-            gm.TakeSupplies(1);
-            gm.AddCoins(supplySellPrice);
+            gm.RemoveItem(ItemType.Yiyecek, 1);
+            gm.AddCoins(foodSellPrice);
             AudioManager.Play2D("para", 0.6f, 1.1f);
-            Say(Loc.T("Hüsnü erzağı tarttı ve akçeyi uzattı.", "Hüsnü weighed the supplies and handed over the coins."));
+            Say(Loc.T("Hüsnü yiyeceği tarttı ve akçeyi uzattı.", "Hüsnü weighed the food and handed over the coins."));
         }
         if (UI.Btn(new Rect(area.xMax - 40 * s - 240 * s, by, 240 * s, 58 * s), Loc.T("KAPAT (Esc)", "CLOSE (Esc)"), UI.ButtonSmall))
             GameFlow.Instance.CloseShop();

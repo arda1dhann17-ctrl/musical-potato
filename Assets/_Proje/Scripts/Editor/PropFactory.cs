@@ -22,6 +22,14 @@ public static partial class PropFactory
         public bool abandoned;    // kırık kepenkler, çakılı tahtalar
         public bool redRoof;
         public Material wall;
+        public bool enterable;    // içi boş, kapısı açılır, içine girilir
+        public bool sideDoor;     // sol duvarda ikinci kapı (kaçış yolu)
+        public bool locked;       // ön kapı kilitli
+        public bool backDoor;     // arka duvarda kaçış kapısı
+        public float backDoorX;   // arka kapının yeri (yerel x)
+        public bool annex;        // sağ yanda alçak ek bina (silüet çeşitliliği)
+        public bool porch;        // ön kapıda direkli sundurma
+        public Material roofMat;  // boşsa rastgele
     }
 
     public static Transform House(Transform parent, string name, Vector3 pos, float rotY, HouseOptions o)
@@ -34,7 +42,8 @@ public static partial class PropFactory
     public static void BuildHouseBody(Transform t, HouseOptions o)
     {
         float w = o.width, d = o.depth, hw = o.wallHeight, plinth = 0.45f;
-        var wallMat = o.wall ?? (Chance(0.5f) ? M.plaster : M.plasterDirty);
+        if (o.wall == null) o.wall = Chance(0.5f) ? M.plaster : M.plasterDirty;
+        var wallMat = o.wall;
 
         // Taş temel ve köşe taşları
         Box(t, new Vector3(0, plinth / 2, 0), new Vector3(w + 0.3f, plinth, d + 0.3f), M.stone, default, true, "Temel");
@@ -44,9 +53,10 @@ public static partial class PropFactory
             Box(t, new Vector3(px, R(0.1f, 0.35f), side * (d / 2 + 0.16f)), new Vector3(R(0.3f, 0.6f), R(0.15f, 0.25f), 0.08f), M.darkStone);
         }
 
-        // Duvarlar (çarpışmalı)
+        // Duvarlar (çarpışmalı). Girilebilen evde içi boş duvarlar, kapı boşlukları, zemin ve tavan.
         float wy = plinth + hw / 2;
-        Box(t, new Vector3(0, wy, 0), new Vector3(w, hw, d), wallMat, default, true, "Duvarlar");
+        if (o.enterable) HollowShell(t, o, wallMat, plinth);
+        else Box(t, new Vector3(0, wy, 0), new Vector3(w, hw, d), wallMat, default, true, "Duvarlar");
 
         // Ahşap iskelet (köşe dikmeleri, kuşaklar, çaprazlar)
         float top = plinth + hw;
@@ -68,7 +78,7 @@ public static partial class PropFactory
                 Box(t, new Vector3(sx * (w / 2 + 0.04f), plinth + hw * 0.775f, sz * d * 0.3f), new Vector3(0.08f, 0.13f, diagLen), M.timber, new Vector3(sz * diagAng * -1f, 0, 0));
 
         // Çatı
-        var roofMat = o.redRoof ? M.roofRed : (Chance(0.3f) ? M.thatch : M.roof);
+        var roofMat = o.roofMat != null ? o.roofMat : o.redRoof ? M.roofRed : (Chance(0.3f) ? M.thatch : M.roof);
         MeshGen.Place(t, MeshGen.Prism(), new Vector3(0, top, 0), new Vector3(w + 0.9f, o.roofHeight, d + 0.9f), Vector3.zero, roofMat, false, "Çatı");
         // Çatıyı 90 derece çevir: sırt evin genişliği boyunca uzansın
         t.Find("Çatı").localRotation = Quaternion.Euler(0, 90, 0);
@@ -90,33 +100,87 @@ public static partial class PropFactory
 
         // Kapı
         float fz = d / 2 + 0.02f;
-        Box(t, new Vector3(0, plinth + 1.05f, fz + 0.04f), new Vector3(1.25f, 2.2f, 0.06f), M.timber, default, false, "Kapı Kasası");
-        for (int i = 0; i < 4; i++)
-            Box(t, new Vector3(-0.39f + i * 0.26f, plinth + 1.0f, fz + 0.07f), new Vector3(0.24f, 1.95f, 0.05f), i % 2 == 0 ? M.darkWood : M.wood);
-        Box(t, new Vector3(0, plinth + 0.5f, fz + 0.1f), new Vector3(0.95f, 0.08f, 0.03f), M.metal);
-        Box(t, new Vector3(0, plinth + 1.5f, fz + 0.1f), new Vector3(0.95f, 0.08f, 0.03f), M.metal);
-        Ball(t, new Vector3(0.35f, plinth + 1.0f, fz + 0.12f), Vector3.one * 0.07f, M.metal);
+        if (o.enterable)
+        {
+            DoorAt(t, new Vector3(0, plinth, d / 2 - 0.1f), 0f, o.locked, "Ön Kapı");
+        }
+        else
+        {
+            Box(t, new Vector3(0, plinth + 1.05f, fz + 0.04f), new Vector3(1.25f, 2.2f, 0.06f), M.timber, default, false, "Kapı Kasası");
+            for (int i = 0; i < 4; i++)
+                Box(t, new Vector3(-0.39f + i * 0.26f, plinth + 1.0f, fz + 0.07f), new Vector3(0.24f, 1.95f, 0.05f), i % 2 == 0 ? M.darkWood : M.wood);
+            Box(t, new Vector3(0, plinth + 0.5f, fz + 0.1f), new Vector3(0.95f, 0.08f, 0.03f), M.metal);
+            Box(t, new Vector3(0, plinth + 1.5f, fz + 0.1f), new Vector3(0.95f, 0.08f, 0.03f), M.metal);
+            Ball(t, new Vector3(0.35f, plinth + 1.0f, fz + 0.12f), Vector3.one * 0.07f, M.metal);
+        }
         Box(t, new Vector3(0, 0.12f, fz + 0.45f), new Vector3(1.4f, 0.24f, 0.5f), M.stone, default, true, "Basamak");
-        Box(t, new Vector3(0, 0.32f, fz + 0.25f), new Vector3(1.3f, 0.2f, 0.4f), M.stone);
-        if (o.abandoned && Chance(0.6f))
+        Box(t, new Vector3(0, 0.32f, fz + 0.25f), new Vector3(1.3f, 0.2f, 0.4f), M.stone, default, true);
+        if (o.enterable)
+        {
+            var vol = t.gameObject.AddComponent<HouseVolume>();
+            vol.center = new Vector3(0, plinth + hw / 2, 0);
+            vol.half = new Vector3(w / 2 - 0.15f, hw / 2, d / 2 - 0.15f);
+        }
+        if (o.enterable && o.backDoor)
+        {
+            DoorAt(t, new Vector3(o.backDoorX, plinth, -d / 2 + 0.1f), 180f, false, "Arka Kapı");
+            Box(t, new Vector3(o.backDoorX, 0.12f, -d / 2 - 0.45f), new Vector3(1.4f, 0.24f, 0.5f), M.stone, default, true);
+            Box(t, new Vector3(o.backDoorX, 0.32f, -d / 2 - 0.25f), new Vector3(1.3f, 0.2f, 0.4f), M.stone, default, true);
+        }
+        if (o.porch) Porch(t, w, plinth, hw, fz, roofMat);
+        if (o.annex) Annex(t, o, wallMat, roofMat, plinth);
+        if (o.sideDoor)
+        {
+            DoorAt(t, new Vector3(-w / 2 + 0.1f, plinth, d * 0.25f), -90f, false, "Yan Kapı");
+            Box(t, new Vector3(-w / 2 - 0.45f, 0.12f, d * 0.25f), new Vector3(0.5f, 0.24f, 1.4f), M.stone, default, true);
+            Box(t, new Vector3(-w / 2 - 0.25f, 0.32f, d * 0.25f), new Vector3(0.4f, 0.2f, 1.3f), M.stone, default, true);
+        }
+        if (!o.enterable && o.abandoned && Chance(0.6f))
             for (int i = 0; i < 2; i++)
                 Box(t, new Vector3(0, plinth + 0.8f + i * 0.6f, fz + 0.16f), new Vector3(1.5f, 0.18f, 0.04f), M.wood, new Vector3(0, 0, i == 0 ? 18 : -14));
 
         // Pencereler: ön, yanlar, arka
         Window(t, new Vector3(-w * 0.3f, plinth + 1.6f, fz), 0f, o);
         Window(t, new Vector3(w * 0.3f, plinth + 1.6f, fz), 0f, o);
-        Window(t, new Vector3(w / 2 + 0.02f, plinth + 1.6f, 0), 90f, o);
+        if (!o.annex) Window(t, new Vector3(w / 2 + 0.02f, plinth + 1.6f, 0), 90f, o);
         Window(t, new Vector3(-w / 2 - 0.02f, plinth + 1.6f, 0), -90f, o);
-        Window(t, new Vector3(0, plinth + 1.6f, -d / 2 - 0.02f), 180f, o);
+        Window(t, new Vector3(o.backDoor ? -w * 0.28f : 0, plinth + 1.6f, -d / 2 - 0.02f), 180f, o);
+        if (w > 7.5f) { Window(t, new Vector3(-w * 0.42f, plinth + 1.6f, fz), 0f, o); Window(t, new Vector3(w * 0.42f, plinth + 1.6f, fz), 0f, o); }
 
         if (o.lit) PointLight(t, new Vector3(0, plinth + 1.8f, 0), new Color(1f, 0.62f, 0.3f), Mathf.Max(w, d) + 2f, 1.1f).gameObject.AddComponent<LightFlicker>().amount = 0.15f;
 
-        // Süsler: kapı feneri, fıçı, odun yığını, çiçeklik
+        // Süsler: kapı feneri, çuval, odun yığını
+        // (Açılamayan fıçı/sandık koymuyoruz; açılabilen kaplar WorldBuilder'da evin arkasına ve yanına konuyor.)
         HangingLantern(t, new Vector3(0.95f, plinth + 2.1f, fz + 0.25f), o.lit);
-        if (Chance(0.6f)) Barrel(t, new Vector3(-w * 0.5f + 0.4f, 0, fz + 0.6f), R(0, 360));
-        if (Chance(0.5f)) WoodPile(t, new Vector3(w / 2 + 0.6f, 0, -d * 0.15f), 90f);
-        if (Chance(0.4f)) Crate(t, new Vector3(-w / 2 - 0.6f, 0, d * 0.2f), R(0, 90));
+        if (Chance(0.4f)) Sack(t, new Vector3(-w * 0.5f + 0.4f, 0, fz + 0.6f));
+        if (!o.annex && Chance(0.5f)) WoodPile(t, new Vector3(w / 2 + 0.6f, 0, -d * 0.15f), 90f);
         if (o.abandoned && Chance(0.3f)) Doll(t, new Vector3(-0.7f, 0.45f, fz + 0.35f), R(-40, 40));
+    }
+
+    /// <summary>Ön kapıda iki direkli, eğimli çatılı sundurma.</summary>
+    static void Porch(Transform t, float w, float plinth, float hw, float fz, Material roofMat)
+    {
+        float pw = Mathf.Min(3.4f, w * 0.55f), depth = 1.7f, hi = plinth + 2.75f, lo = plinth + 2.35f;
+        foreach (var sx in new[] { -1f, 1f })
+            Box(t, new Vector3(sx * (pw / 2 - 0.1f), lo / 2, fz + depth - 0.1f), new Vector3(0.16f, lo, 0.16f), M.timber, default, true);
+        float len = Mathf.Sqrt(depth * depth + (hi - lo) * (hi - lo));
+        float a = Mathf.Atan2(hi - lo, depth) * Mathf.Rad2Deg;
+        Box(t, new Vector3(0, (hi + lo) / 2 + 0.06f, fz + depth / 2), new Vector3(pw + 0.3f, 0.08f, len + 0.2f), roofMat == M.thatch ? M.thatch : M.darkWood, new Vector3(a, 0, 0));
+        Box(t, new Vector3(0, lo, fz + depth - 0.1f), new Vector3(pw, 0.14f, 0.14f), M.timber);
+        Box(t, new Vector3(0, 0.05f, fz + depth / 2 + 0.3f), new Vector3(pw, 0.1f, depth), M.wood, default, false);
+    }
+
+    /// <summary>Sağ yanda alçak ek bina (kiler, ahırcık): evlerin silüeti birbirine benzemesin.</summary>
+    static void Annex(Transform t, HouseOptions o, Material wallMat, Material roofMat, float plinth)
+    {
+        float aw = Mathf.Clamp(o.width * 0.4f, 2.2f, 3.4f), ad = o.depth * 0.6f, ah = o.wallHeight * 0.72f;
+        float x = o.width / 2 + aw / 2, z = -o.depth / 2 + ad / 2;
+        Box(t, new Vector3(x, plinth / 2, z), new Vector3(aw + 0.2f, plinth, ad + 0.2f), M.stone, default, true);
+        Box(t, new Vector3(x, plinth + ah / 2, z), new Vector3(aw, ah, ad), Chance(0.5f) ? M.wood : wallMat, default, true, "Ek Bina");
+        float a = Mathf.Atan2(0.8f, aw) * Mathf.Rad2Deg;
+        Box(t, new Vector3(x, plinth + ah + 0.4f, z), new Vector3(aw + 0.6f, 0.1f, ad + 0.5f), roofMat, new Vector3(0, 0, -a));
+        Box(t, new Vector3(x + aw / 2 + 0.01f, plinth + 0.95f, z), new Vector3(0.04f, 1.8f, 0.9f), M.darkWood);
+        foreach (var y in new[] { 0.5f, 1.4f }) Box(t, new Vector3(x + aw / 2 + 0.03f, plinth + y, z), new Vector3(0.03f, 0.08f, 0.8f), M.metal);
     }
 
     static void Window(Transform t, Vector3 pos, float rotY, HouseOptions o)
@@ -231,9 +295,9 @@ public static partial class PropFactory
                 Box(t, new Vector3(2.2f + k * 0.38f, 1.04f + i * 0.6f, fz + 0.1f), new Vector3(0.28f, 0.22f, 0.25f), k == 1 ? M.cloth : M.wood);
             }
         }
-        Barrel(t, new Vector3(-3.2f, 0, fz + 1.6f), 10f);
-        Barrel(t, new Vector3(-2.6f, 0, fz + 2.2f), 70f);
-        Crate(t, new Vector3(3.1f, 0, fz + 1.8f), 20f);
+        Sack(t, new Vector3(-3.2f, 0, fz + 1.6f));
+        Sack(t, new Vector3(-2.6f, 0, fz + 2.2f));
+        WoodPile(t, new Vector3(3.1f, 0, fz + 1.8f), 20f);
         Sack(t, new Vector3(2.5f, 0, fz + 2.3f));
 
         // Yaşlı Hüsnü: tezgâhın arkasında hareketsiz duran kambur adam
